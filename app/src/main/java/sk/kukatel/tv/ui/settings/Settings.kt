@@ -60,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import sk.kukatel.tv.data.WatchNext
 import sk.kukatel.tv.data.WatchedDao
 import sk.kukatel.tv.data.orderRows
+import sk.kukatel.tv.ui.ChoiceButton
 import sk.kukatel.tv.ui.KButton
 import sk.kukatel.tv.ui.KTextField
 import sk.kukatel.tv.ui.autoFocus
@@ -124,9 +125,6 @@ class SettingsViewModel @Inject constructor(
     }
 }
 
-/** Next element of [list] after [current], wrapping around; the first one if [current] is not in the list. */
-private fun <T> cycle(list: List<T>, current: T): T = list[(list.indexOf(current) + 1) % list.size]
-
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onPhone: () -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -139,34 +137,30 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onPhone: () -> Unit)
     LazyColumn(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge) }
 
+        item { WideButton(stringResource(R.string.settings_phone), Modifier.autoFocus()) { onPhone() } }
+
         item { Section(R.string.settings_section_general) }
-        item { LanguageButton(Modifier.autoFocus()) }
+        item { LanguageButton() }
 
         item { Section(R.string.settings_section_playback) }
         item {
-            val name = stringResource(if (settings.player == PLAYER_VLC) R.string.settings_player_vlc else R.string.settings_player_exo)
-            WideButton(stringResource(R.string.settings_player, name)) {
-                vm.update { it.copy(player = cycle(listOf(PLAYER_EXO, PLAYER_VLC), it.player)) }
-            }
+            ChoiceButton(
+                stringResource(R.string.settings_player), listOf(PLAYER_EXO to "ExoPlayer", PLAYER_VLC to "libVLC"),
+                settings.player, { v -> vm.update { it.copy(player = v) } }, Modifier.fillMaxWidth(),
+            )
         }
         item {
             val labels = listOf(R.string.quality_best, R.string.quality_1080, R.string.quality_1080_low, R.string.quality_720)
-            val i = QUALITY_PRESETS.indexOf(settings.qualityOrder).coerceAtLeast(0)
-            WideButton(stringResource(R.string.settings_quality, stringResource(labels[i]))) {
-                vm.update { it.copy(qualityOrder = cycle(QUALITY_PRESETS, it.qualityOrder)) }
-            }
+            val options = QUALITY_PRESETS.mapIndexed { i, q -> q to stringResource(labels[i]) }
+            ChoiceButton(stringResource(R.string.settings_quality), options, settings.qualityOrder, { v -> vm.update { it.copy(qualityOrder = v) } }, Modifier.fillMaxWidth())
         }
         item {
-            WideButton(stringResource(R.string.settings_audio_lang, languageName(settings.audioLang))) {
-                vm.update { it.copy(audioLang = cycle(PREFERRED_LANGUAGES, it.audioLang)) }
-            }
+            val options = PREFERRED_LANGUAGES.map { it to languageName(it) }
+            ChoiceButton(stringResource(R.string.settings_audio_lang), options, settings.audioLang, { v -> vm.update { it.copy(audioLang = v) } }, Modifier.fillMaxWidth())
         }
         item {
-            val subs = listOf("") + PREFERRED_LANGUAGES
-            val label = if (settings.subtitleLang.isEmpty()) off else languageName(settings.subtitleLang)
-            WideButton(stringResource(R.string.settings_subtitle_lang, label)) {
-                vm.update { it.copy(subtitleLang = cycle(subs, it.subtitleLang)) }
-            }
+            val options = listOf("" to off) + PREFERRED_LANGUAGES.map { it to languageName(it) }
+            ChoiceButton(stringResource(R.string.settings_subtitle_lang), options, settings.subtitleLang, { v -> vm.update { it.copy(subtitleLang = v) } }, Modifier.fillMaxWidth())
         }
 
         item { Section(R.string.settings_section_ratings) }
@@ -205,7 +199,6 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onPhone: () -> Unit)
         item { TokenEditor(vm) }
 
         item { Section(R.string.settings_section_data) }
-        item { WideButton(stringResource(R.string.settings_phone)) { onPhone() } }
         item { WideButton(stringResource(R.string.settings_clear_cache)) { vm.clearImageCache() } }
         item {
             var confirm by remember { mutableStateOf(false) }
@@ -259,14 +252,13 @@ private fun languageName(code: String): String = when (code) {
 }
 
 @Composable
-private fun LanguageButton(modifier: Modifier) {
+private fun LanguageButton() {
     // "" = follow the system language (AppCompat persists the choice).
-    val options = listOf("", "en", "cs", "sk")
+    val options = listOf("" to stringResource(R.string.wizard_lang_system)) + listOf("en", "cs", "sk").map { it to languageName(it) }
     val current = AppCompatDelegate.getApplicationLocales().get(0)?.language.orEmpty()
-    val label = if (current.isEmpty()) stringResource(R.string.wizard_lang_system) else languageName(current)
-    WideButton(stringResource(R.string.settings_language, label), modifier) {
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(cycle(options, current)))
-    }
+    ChoiceButton(stringResource(R.string.settings_language), options, current, {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it))
+    }, Modifier.fillMaxWidth())
 }
 
 @Composable

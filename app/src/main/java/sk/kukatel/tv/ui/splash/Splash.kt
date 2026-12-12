@@ -57,7 +57,6 @@ fun SplashScreen(vm: SplashViewModel = hiltViewModel(), onDone: (String) -> Unit
             }
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMedium)
-            Text(stringResource(R.string.app_tagline), color = TextMuted, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

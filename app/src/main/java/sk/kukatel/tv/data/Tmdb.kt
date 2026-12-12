@@ -31,6 +31,7 @@ data class TmdbItem(
     val overview: String? = null,
     @SerialName("vote_average") val voteAverage: Double = 0.0,
     @SerialName("media_type") val mediaType: String? = null,
+    @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
     // Set only for items that come from a module catalog: id is -1 until resolved to a TMDB id via [imdbId].
     val imdbId: String? = null,
     val posterOverride: String? = null,
@@ -50,7 +51,8 @@ data class FindResult(
     @SerialName("tv_results") val tv: List<TmdbItem> = emptyList(),
 )
 
-@Serializable data class Genre(val name: String = "")
+@Serializable data class Genre(val id: Int = 0, val name: String = "")
+@Serializable data class GenreList(val genres: List<Genre> = emptyList())
 @Serializable data class CastMember(val name: String = "", val character: String? = null)
 @Serializable data class Credits(val cast: List<CastMember> = emptyList())
 @Serializable data class ExternalIds(@SerialName("imdb_id") val imdbId: String? = null)
@@ -154,4 +156,40 @@ interface TmdbApi {
 
     @GET("search/multi")
     suspend fun search(@Query("query") query: String, @Query("language") language: String): TmdbPage
+
+    @GET("search/movie")
+    suspend fun searchMovies(
+        @Query("query") query: String,
+        @Query("language") language: String,
+        @Query("year") year: Int? = null,
+    ): TmdbPage
+
+    @GET("search/tv")
+    suspend fun searchTv(
+        @Query("query") query: String,
+        @Query("language") language: String,
+        @Query("first_air_date_year") year: Int? = null,
+    ): TmdbPage
+
+    @GET("discover/movie")
+    suspend fun discoverMovies(
+        @Query("language") language: String,
+        @Query("with_genres") genre: Int? = null,
+        @Query("primary_release_year") year: Int? = null,
+        @Query("sort_by") sort: String = "popularity.desc",
+    ): TmdbPage
+
+    @GET("discover/tv")
+    suspend fun discoverTv(
+        @Query("language") language: String,
+        @Query("with_genres") genre: Int? = null,
+        @Query("first_air_date_year") year: Int? = null,
+        @Query("sort_by") sort: String = "popularity.desc",
+    ): TmdbPage
+
+    @GET("genre/movie/list")
+    suspend fun movieGenres(@Query("language") language: String): GenreList
+
+    @GET("genre/tv/list")
+    suspend fun tvGenres(@Query("language") language: String): GenreList
 }

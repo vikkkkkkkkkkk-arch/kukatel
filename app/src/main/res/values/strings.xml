@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">KUKATEL</string>
-    <string name="app_tagline">Browse. Add your sources. Watch.</string>
 
     <string name="action_next">Next</string>
     <string name="action_back">Back</string>
@@ -84,7 +83,7 @@
     <string name="phone_scan">Set up from your phone</string>
     <string name="phone_no_network">Connect the TV to your Wi-Fi or LAN to use your phone.</string>
     <string name="phone_title">Set up from your phone</string>
-    <string name="phone_body">Scan the code with a phone on the same network. There you can paste the TMDB token or a module URL, and export or import all settings as a JSON file. The page works only while this screen is open.</string>
+    <string name="phone_body">Scan the code with a phone on the same network. There you can change the settings, paste the TMDB token or a module URL, and export or import all settings as a JSON file. The page works only while this screen is open.</string>
     <string name="web_save">Save</string>
     <string name="web_token_saved">Token saved.</string>
     <string name="web_backup">Backup</string>
@@ -103,22 +102,22 @@
     <string name="settings_section_about">About</string>
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
-    <string name="settings_language">Language: %1$s</string>
-    <string name="settings_player">Default player: %1$s</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_player">Default player</string>
     <string name="settings_player_exo" translatable="false">ExoPlayer</string>
     <string name="settings_player_vlc" translatable="false">libVLC</string>
-    <string name="settings_quality">Quality order: %1$s</string>
+    <string name="settings_quality">Quality order</string>
     <string name="quality_best">Best available first</string>
     <string name="quality_1080">1080p first</string>
     <string name="quality_1080_low">1080p, then lower</string>
     <string name="quality_720">720p first (slow connection)</string>
-    <string name="settings_audio_lang">Audio language: %1$s</string>
-    <string name="settings_subtitle_lang">Subtitles: %1$s</string>
+    <string name="settings_audio_lang">Audio language</string>
+    <string name="settings_subtitle_lang">Subtitles</string>
     <string name="settings_tmdb_rating">TMDB rating: %1$s</string>
     <string name="settings_csfd_rating">ČSFD rating: %1$s</string>
     <string name="settings_row_show">Show</string>
     <string name="settings_row_hide">Hide</string>
-    <string name="settings_phone">Set up from phone, export / import</string>
+    <string name="settings_phone">Set up everything from phone (QR)</string>
     <string name="settings_clear_cache">Clear image cache</string>
     <string name="settings_clear_history">Clear history (watched, positions)</string>
     <string name="settings_clear_history_confirm">Press again to confirm – this cannot be undone</string>
@@ -153,4 +152,16 @@
     <string name="search_hint">Movie or series title</string>
     <string name="search_voice">Voice</string>
     <string name="search_empty">No results.</string>
+    <string name="search_all">All</string>
+    <string name="search_movies">Movies</string>
+    <string name="search_series">Series</string>
+    <string name="search_genre">Genre</string>
+    <string name="search_year">Year</string>
+    <string name="search_any">Any</string>
+    <string name="web_settings">Settings</string>
+    <string name="web_off">Off</string>
+    <string name="settings_tmdb_rating_label">TMDB rating</string>
+    <string name="settings_csfd_rating_label">ČSFD rating</string>
+    <string name="settings_updates_label">Check for updates</string>
+    <string name="web_saved_ok">Saved.</string>
 </resources>

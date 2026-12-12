@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_tagline">Prohlížej. Přidej si zdroje. Sleduj.</string>
 
     <string name="action_next">Další</string>
     <string name="action_back">Zpět</string>
@@ -77,7 +76,7 @@
     <string name="phone_scan">Nastav z telefonu</string>
     <string name="phone_no_network">Připoj TV k Wi-Fi nebo síti, abys mohl použít telefon.</string>
     <string name="phone_title">Nastavení z telefonu</string>
-    <string name="phone_body">Naskenuj kód telefonem ve stejné síti. Můžeš tam vložit TMDB token nebo URL modulu a exportovat či importovat všechna nastavení jako JSON soubor. Stránka funguje, jen dokud je tato obrazovka otevřená.</string>
+    <string name="phone_body">Naskenuj kód telefonem ve stejné síti. Můžeš tam změnit nastavení, vložit TMDB token nebo URL modulu a exportovat či importovat všechna nastavení jako JSON soubor. Stránka funguje, jen dokud je tato obrazovka otevřená.</string>
     <string name="web_save">Uložit</string>
     <string name="web_token_saved">Token uložen.</string>
     <string name="web_backup">Záloha</string>
@@ -96,20 +95,20 @@
     <string name="settings_section_about">O aplikaci</string>
     <string name="settings_on">Zap.</string>
     <string name="settings_off">Vyp.</string>
-    <string name="settings_language">Jazyk: %1$s</string>
-    <string name="settings_player">Výchozí přehrávač: %1$s</string>
-    <string name="settings_quality">Pořadí kvality: %1$s</string>
+    <string name="settings_language">Jazyk</string>
+    <string name="settings_player">Výchozí přehrávač</string>
+    <string name="settings_quality">Pořadí kvality</string>
     <string name="quality_best">Nejlepší dostupná</string>
     <string name="quality_1080">Nejdřív 1080p</string>
     <string name="quality_1080_low">1080p, pak nižší</string>
     <string name="quality_720">Nejdřív 720p (pomalé připojení)</string>
-    <string name="settings_audio_lang">Jazyk zvuku: %1$s</string>
-    <string name="settings_subtitle_lang">Titulky: %1$s</string>
+    <string name="settings_audio_lang">Jazyk zvuku</string>
+    <string name="settings_subtitle_lang">Titulky</string>
     <string name="settings_tmdb_rating">Hodnocení TMDB: %1$s</string>
     <string name="settings_csfd_rating">Hodnocení ČSFD: %1$s</string>
     <string name="settings_row_show">Zobrazit</string>
     <string name="settings_row_hide">Skrýt</string>
-    <string name="settings_phone">Nastavení z telefonu, export / import</string>
+    <string name="settings_phone">Vše nastavit z telefonu (QR)</string>
     <string name="settings_clear_cache">Vymazat cache obrázků</string>
     <string name="settings_clear_history">Vymazat historii (zhlédnuté, pozice)</string>
     <string name="settings_clear_history_confirm">Stiskni znovu pro potvrzení – nelze vrátit</string>
@@ -144,4 +143,16 @@
     <string name="search_hint">Název filmu nebo seriálu</string>
     <string name="search_voice">Hlas</string>
     <string name="search_empty">Žádné výsledky.</string>
+    <string name="search_all">Vše</string>
+    <string name="search_movies">Filmy</string>
+    <string name="search_series">Seriály</string>
+    <string name="search_genre">Žánr</string>
+    <string name="search_year">Rok</string>
+    <string name="search_any">Jakýkoli</string>
+    <string name="web_settings">Nastavení</string>
+    <string name="web_off">Vypnuto</string>
+    <string name="settings_tmdb_rating_label">Hodnocení TMDB</string>
+    <string name="settings_csfd_rating_label">Hodnocení ČSFD</string>
+    <string name="settings_updates_label">Kontrolovat aktualizace</string>
+    <string name="web_saved_ok">Uloženo.</string>
 </resources>

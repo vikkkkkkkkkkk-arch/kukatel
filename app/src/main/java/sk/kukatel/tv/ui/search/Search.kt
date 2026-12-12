@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -38,6 +40,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
+import java.util.Calendar
+import sk.kukatel.tv.ui.ChoiceButton
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
@@ -57,30 +63,65 @@ import sk.kukatel.tv.ui.theme.TextMuted
 import sk.kukatel.tv.ui.theme.safeArea
 import javax.inject.Inject
 
+/** A genre as shown to the user; movie and series genres have different TMDB ids (e.g. "Action" vs "Action & Adventure"). */
+data class GenreChoice(val name: String, val movieId: Int?, val tvId: Int?)
+
+enum class SearchType { All, Movies, Series }
+
+data class SearchFilter(val query: String = "", val type: SearchType = SearchType.All, val genre: GenreChoice? = null, val year: Int? = null) {
+    val active: Boolean get() = query.isNotBlank() || genre != null || year != null
+}
+
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val api: TmdbApi,
     private val modules: ModuleRepository,
 ) : ViewModel() {
-    val query = MutableStateFlow("")
+    val filter = MutableStateFlow(SearchFilter())
 
-    val results: StateFlow<List<TmdbItem>> = query
+    val genres: StateFlow<List<GenreChoice>> = flow {
+        val lang = tmdbLang()
+        val m = runCatching { api.movieGenres(lang).genres }.getOrDefault(emptyList())
+        val t = runCatching { api.tvGenres(lang).genres }.getOrDefault(emptyList())
+        emit((m.map { it.name } + t.map { it.name }).distinct().sorted().map { n ->
+            GenreChoice(n, m.firstOrNull { it.name == n }?.id, t.firstOrNull { it.name == n }?.id)
+        })
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    /** Results split by kind; the order inside each list is TMDB's relevance/popularity. */
+    val results: StateFlow<Pair<List<TmdbItem>, List<TmdbItem>>> = filter
         .debounce(400)
         .distinctUntilChanged()
-        .mapLatest { q ->
-            if (q.isBlank()) emptyList() else coroutineScope {
-                val tmdb = async {
-                    runCatching { api.search(q.trim(), tmdbLang()).results }.getOrDefault(emptyList())
-                        .filter { it.mediaType == TYPE_MOVIE || it.mediaType == TYPE_TV }
-                }
-                val fromModules = async { modules.search(q.trim()) }
-                val base = tmdb.await()
-                // Cheap de-duplication: a module hit with the same title as a TMDB hit is the same title.
-                val seen = base.map { it.displayTitle.lowercase() }.toSet()
-                base + fromModules.await().filter { it.displayTitle.lowercase() !in seen }
-            }
+        .mapLatest { f -> if (!f.active) emptyList<TmdbItem>() to emptyList() else load(f) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList<TmdbItem>() to emptyList())
+
+    private suspend fun load(f: SearchFilter): Pair<List<TmdbItem>, List<TmdbItem>> = coroutineScope {
+        val lang = tmdbLang()
+        val q = f.query.trim()
+        val g = f.genre
+        val movies = async {
+            if (f.type == SearchType.Series || (g != null && g.movieId == null)) emptyList() else runCatching {
+                if (q.isEmpty()) api.discoverMovies(lang, g?.movieId, f.year).results
+                else api.searchMovies(q, lang, f.year).results.filter { g == null || g.movieId in it.genreIds }
+            }.getOrDefault(emptyList()).map { it.copy(mediaType = TYPE_MOVIE) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        val series = async {
+            if (f.type == SearchType.Movies || (g != null && g.tvId == null)) emptyList() else runCatching {
+                if (q.isEmpty()) api.discoverTv(lang, g?.tvId, f.year).results
+                else api.searchTv(q, lang, f.year).results.filter { g == null || g.tvId in it.genreIds }
+            }.getOrDefault(emptyList()).map { it.copy(mediaType = TYPE_TV) }
+        }
+        // Modules know neither genre nor year, so they only take part in a plain title search.
+        val fromModules = async { if (q.isEmpty() || g != null || f.year != null) emptyList() else modules.search(q) }
+        val m = movies.await()
+        val t = series.await()
+        // Cheap de-duplication: a module hit with the same title as a TMDB hit is the same title.
+        val seen = (m + t).map { it.displayTitle.lowercase() }.toSet()
+        val extra = fromModules.await().filter { it.displayTitle.lowercase() !in seen }
+        val wantMovies = f.type != SearchType.Series
+        val wantSeries = f.type != SearchType.Movies
+        (m + extra.filter { wantMovies && it.mediaType == TYPE_MOVIE }) to (t + extra.filter { wantSeries && it.mediaType == TYPE_TV })
+    }
 
     fun open(item: TmdbItem, go: (TmdbItem) -> Unit) {
         viewModelScope.launch { modules.resolve(item)?.let(go) }
@@ -89,8 +130,9 @@ class SearchViewModel @Inject constructor(
 
 @Composable
 fun SearchScreen(vm: SearchViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Unit) {
-    val query by vm.query.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
+    val f by vm.filter.collectAsStateWithLifecycle()
+    val (movies, series) = vm.results.collectAsStateWithLifecycle().value
+    val genres by vm.genres.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val voiceIntent = remember {
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -100,17 +142,35 @@ fun SearchScreen(vm: SearchViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Un
     val voiceAvailable = remember { ctx.packageManager.resolveActivity(voiceIntent, 0) != null }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) {
-            r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { vm.query.value = it }
+            r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { t -> vm.filter.update { it.copy(query = t) } }
         }
     }
+    val any = stringResource(R.string.search_any)
+    val thisYear = remember { Calendar.getInstance().get(Calendar.YEAR) + 1 }
 
-    Column(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.search_title), style = MaterialTheme.typography.headlineLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            KTextField(query, stringResource(R.string.search_hint), onChange = { vm.query.value = it }, modifier = Modifier.weight(1f), focusOnStart = true)
+            KTextField(f.query, stringResource(R.string.search_hint), onChange = { t -> vm.filter.update { it.copy(query = t) } }, modifier = Modifier.weight(1f), focusOnStart = true)
             if (voiceAvailable) KButton(stringResource(R.string.search_voice), onClick = { voice.launch(voiceIntent) })
         }
-        if (query.isNotBlank() && results.isEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val types = listOf(SearchType.All to R.string.search_all, SearchType.Movies to R.string.search_movies, SearchType.Series to R.string.search_series)
+            types.forEach { (t, label) ->
+                KButton(stringResource(label), onClick = { vm.filter.update { it.copy(type = t) } }, selected = f.type == t)
+            }
+            ChoiceButton(
+                stringResource(R.string.search_genre),
+                listOf<Pair<GenreChoice?, String>>(null to any) + genres.map { it to it.name }, f.genre,
+                { g -> vm.filter.update { it.copy(genre = g) } },
+            )
+            ChoiceButton(
+                stringResource(R.string.search_year),
+                listOf<Pair<Int?, String>>(null to any) + (thisYear downTo 1900).map { it to it.toString() }, f.year,
+                { y -> vm.filter.update { it.copy(year = y) } },
+            )
+        }
+        if (f.active && movies.isEmpty() && series.isEmpty()) {
             Text(stringResource(R.string.search_empty), color = TextMuted)
         }
         LazyVerticalGrid(
@@ -120,9 +180,18 @@ fun SearchScreen(vm: SearchViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Un
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Module hits share id -1, so the IMDb id is part of the key.
-            items(results, key = { "${it.mediaType}:${it.id}:${it.imdbId}" }) {
-                PosterCard(it, onClick = { vm.open(it, onOpen) })
-            }
+            section(R.string.search_movies, movies, vm, onOpen)
+            section(R.string.search_series, series, vm, onOpen)
         }
+    }
+}
+
+private fun LazyGridScope.section(title: Int, items: List<TmdbItem>, vm: SearchViewModel, onOpen: (TmdbItem) -> Unit) {
+    if (items.isEmpty()) return
+    item(key = "h$title", span = { GridItemSpan(maxLineSpan) }) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+    }
+    items(items, key = { "${it.mediaType}:${it.id}:${it.imdbId}" }) {
+        PosterCard(it, onClick = { vm.open(it, onOpen) })
     }
 }
