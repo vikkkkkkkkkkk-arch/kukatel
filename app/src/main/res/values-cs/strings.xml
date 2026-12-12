@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Prohlížej. Přidej si zdroje. Sleduj.</string>
+
+    <string name="action_next">Další</string>
+    <string name="action_back">Zpět</string>
+    <string name="action_finish">Dokončit</string>
+    <string name="action_skip">Přeskočit</string>
+    <string name="action_retry">Zkusit znovu</string>
+
+    <string name="wizard_step_of">Krok %1$d z %2$d</string>
+
+    <string name="wizard_lang_title">Vyber si jazyk</string>
+    <string name="wizard_lang_system">Podle systému</string>
+
+    <string name="wizard_token_title">Připojení k TMDB</string>
+    <string name="wizard_token_help">KUKATEL bere katalog (plakáty, popisy, hodnocení) z TMDB. Vytvoř si bezplatný účet, otevři Nastavení → API a zkopíruj „API Read Access Token“. Naskenuj QR kód v telefonu a otevře se příslušná stránka.</string>
+    <string name="wizard_token_hint">Vlož API Read Access Token</string>
+    <string name="wizard_token_verify">Ověřit a pokračovat</string>
+    <string name="wizard_token_checking">Ověřuji token…</string>
+    <string name="wizard_token_invalid">TMDB tento token odmítlo. Zkontroluj, že jsi zkopíroval „API Read Access Token“, ne krátký API klíč.</string>
+    <string name="wizard_token_network_error">K TMDB se nepodařilo připojit. Zkontroluj připojení k internetu.</string>
+
+    <string name="wizard_modules_title">Moduly a právní upozornění</string>
+    <string name="wizard_modules_body">KUKATEL nemá vlastní obsah. Aby se dalo něco přehrát, moduly (Stremio addony) si přidáváš sám – můžeš to udělat i později v Nastavení.</string>
+    <string name="wizard_legal">KUKATEL neobsahuje, nehostuje ani neodkazuje na žádný obsah. Moduly pocházejí od třetích stran a odpovědnost za ně i za jejich používání neseš výhradně ty.</string>
+
+    <string name="home_row_trending">Trendy tento týden</string>
+    <string name="home_row_popular_movies">Populární filmy</string>
+    <string name="home_row_popular_series">Populární seriály</string>
+    <string name="home_row_top_rated">Nejlépe hodnocené filmy</string>
+    <string name="home_row_upcoming">Připravované filmy</string>
+    <string name="home_loading">Načítám…</string>
+    <string name="home_error">Katalog se nepodařilo načíst.</string>
+    <string name="home_no_overview">Popis není k dispozici.</string>
+    <string name="home_search">Hledat</string>
+
+    <string name="detail_error">Detail se nepodařilo načíst.</string>
+    <string name="detail_mark_watched">Označit jako zhlédnuté</string>
+    <string name="detail_unmark_watched">Zhlédnuté ✓ – stiskni pro zrušení</string>
+    <string name="detail_season">Série %1$d</string>
+    <string name="detail_runtime">%1$d min</string>
+    <string name="detail_cast">Hrají: %1$s</string>
+
+    <string name="home_modules">Moduly</string>
+    <string name="detail_choose_source">Vybrat zdroj</string>
+    <string name="detail_episode_hint">Stiskni epizodu pro výběr zdroje, podrž ji pro označení jako zhlédnuté.</string>
+
+    <string name="modules_title">Moduly</string>
+    <string name="modules_add_hint">URL modulu (manifest.json)</string>
+    <string name="modules_add">Přidat</string>
+    <string name="modules_empty">Zatím žádné moduly. Vlož nahoře URL Stremio addonu.</string>
+    <string name="modules_on">Zap.</string>
+    <string name="modules_off">Vyp.</string>
+    <string name="modules_up">Nahoru</string>
+    <string name="modules_down">Dolů</string>
+    <string name="modules_check">Zkontrolovat</string>
+    <string name="modules_remove">Odebrat</string>
+    <string name="modules_checking">Kontroluji…</string>
+    <string name="modules_ok">Dostupný</string>
+    <string name="modules_unavailable">Nedostupný</string>
+    <string name="modules_add_ok">Modul byl přidán.</string>
+    <string name="modules_add_exists">Tento modul už je přidaný.</string>
+    <string name="modules_add_invalid">Toto není platný manifest Stremio modulu.</string>
+    <string name="modules_add_network">K modulu se nepodařilo připojit. Zkontroluj URL a připojení.</string>
+
+    <string name="sources_title">Zdroje</string>
+    <string name="sources_searching">Hledám v modulech…</string>
+    <string name="sources_no_modules">Není zapnutý žádný modul. Přidej modul, aby se našly zdroje.</string>
+    <string name="sources_none_found">Nenašly se žádné přehrávatelné zdroje.</string>
+    <string name="home_row_continue">Pokračovat ve sledování</string>
+    <string name="home_row_watchlist">Můj seznam</string>
+    <string name="home_calendar">Kalendář</string>
+    <string name="watchlist_add">Přidat do seznamu</string>
+    <string name="watchlist_remove">V seznamu ✓ – odebrat</string>
+    <string name="wizard_token_qr_tmdb">Stránka TMDB</string>
+    <string name="phone_scan">Nastav z telefonu</string>
+    <string name="phone_no_network">Připoj TV k Wi-Fi nebo síti, abys mohl použít telefon.</string>
+    <string name="phone_title">Nastavení z telefonu</string>
+    <string name="phone_body">Naskenuj kód telefonem ve stejné síti. Můžeš tam vložit TMDB token nebo URL modulu a exportovat či importovat všechna nastavení jako JSON soubor. Stránka funguje, jen dokud je tato obrazovka otevřená.</string>
+    <string name="web_save">Uložit</string>
+    <string name="web_token_saved">Token uložen.</string>
+    <string name="web_backup">Záloha</string>
+    <string name="web_export">Stáhnout nastavení (JSON)</string>
+    <string name="web_import">Importovat nastavení</string>
+    <string name="web_imported">Nastavení byla importována.</string>
+    <string name="web_import_failed">Toto není platný záložní soubor KUKATEL.</string>
+
+    <string name="settings_title">Nastavení</string>
+    <string name="settings_section_general">Obecné</string>
+    <string name="settings_section_playback">Přehrávání</string>
+    <string name="settings_section_ratings">Hodnocení</string>
+    <string name="settings_section_rows">Řádky domovské obrazovky</string>
+    <string name="settings_section_tmdb">TMDB token</string>
+    <string name="settings_section_data">Data</string>
+    <string name="settings_section_about">O aplikaci</string>
+    <string name="settings_on">Zap.</string>
+    <string name="settings_off">Vyp.</string>
+    <string name="settings_language">Jazyk: %1$s</string>
+    <string name="settings_player">Výchozí přehrávač: %1$s</string>
+    <string name="settings_quality">Pořadí kvality: %1$s</string>
+    <string name="quality_best">Nejlepší dostupná</string>
+    <string name="quality_1080">Nejdřív 1080p</string>
+    <string name="quality_1080_low">1080p, pak nižší</string>
+    <string name="quality_720">Nejdřív 720p (pomalé připojení)</string>
+    <string name="settings_audio_lang">Jazyk zvuku: %1$s</string>
+    <string name="settings_subtitle_lang">Titulky: %1$s</string>
+    <string name="settings_tmdb_rating">Hodnocení TMDB: %1$s</string>
+    <string name="settings_csfd_rating">Hodnocení ČSFD: %1$s</string>
+    <string name="settings_row_show">Zobrazit</string>
+    <string name="settings_row_hide">Skrýt</string>
+    <string name="settings_phone">Nastavení z telefonu, export / import</string>
+    <string name="settings_clear_cache">Vymazat cache obrázků</string>
+    <string name="settings_clear_history">Vymazat historii (zhlédnuté, pozice)</string>
+    <string name="settings_clear_history_confirm">Stiskni znovu pro potvrzení – nelze vrátit</string>
+    <string name="settings_token_save">Ověřit a uložit</string>
+    <string name="settings_section_updates">Aktualizace</string>
+    <string name="settings_updates">Kontrola aktualizací: %1$s</string>
+    <string name="settings_check_now">Zkontrolovat nyní</string>
+    <string name="update_latest">Máš nejnovější verzi.</string>
+    <string name="update_failed">Aktualizace se nepodařilo zkontrolovat.</string>
+    <string name="update_available">Dostupná aktualizace: verze %1$s</string>
+    <string name="update_howto">Stáhni APK z této stránky a nainstaluj ho jako poprvé.</string>
+    <string name="settings_version">Verze %1$s</string>
+
+    <string name="calendar_title">Nadcházející</string>
+    <string name="calendar_empty">Nic nenadchází. Přidej seriály nebo filmy do seznamu a jejich termíny se zobrazí tady.</string>
+    <string name="calendar_release">Premiéra</string>
+    <string name="notif_channel">Novinky ze seznamu</string>
+    <string name="notif_new_episode">Vyšla nová epizoda S%1$dE%2$d %3$s</string>
+    <string name="notif_source_found">Je dostupný zdroj</string>
+    <string name="player_error">Přehrávání selhalo.</string>
+    <string name="player_hint">◀ ▶ posun   OK pauza/přehrát   ▲ info   ▼ zvuk a titulky</string>
+    <string name="player_audio">Zvuk</string>
+    <string name="player_subtitles">Titulky</string>
+    <string name="player_off">Vypnuto</string>
+    <string name="player_no_tracks">Žádné stopy</string>
+    <string name="player_info_player">Přehrávač: %1$s</string>
+    <string name="player_info_source">Modul: %1$s</string>
+    <string name="player_next_title">Další: S%1$dE%2$d %3$s</string>
+    <string name="player_next_countdown">Spustí se za %1$d s – stiskni OK pro okamžité přehrání</string>
+
+    <string name="search_title">Hledání</string>
+    <string name="search_hint">Název filmu nebo seriálu</string>
+    <string name="search_voice">Hlas</string>
+    <string name="search_empty">Žádné výsledky.</string>
+</resources>
