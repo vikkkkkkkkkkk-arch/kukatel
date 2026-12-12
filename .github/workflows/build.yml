@@ -41,24 +41,33 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Check signing secrets
+      - name: Prepare signing key
+        id: key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secret KEYSTORE_BASE64 is missing. See 'Releasing' in README.md."
-            exit 1
-          fi
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-      - name: Unit tests and signed release APK
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          else
+            # No secrets configured: sign with a throwaway key and publish as a pre-release.
+            # APKs signed this way cannot be updated in place by a later properly signed release.
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias temp -keyalg RSA -keysize 2048 \
+              -validity 3650 -storepass temporary -keypass temporary -dname "CN=KUKATEL temporary"
+            echo "KEYSTORE_PASSWORD=temporary" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=temp" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=temporary" >> "$GITHUB_ENV"
+            echo "mode=temporary" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Unit tests and signed release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ env.KEY_ALIAS || secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ env.KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           VERSION="${GITHUB_REF_NAME#v}"
@@ -71,3 +80,5 @@ jobs:
         with:
           files: KUKATEL-*.apk
           generate_release_notes: true
+          prerelease: ${{ steps.key.outputs.mode == 'temporary' }}
+          body: ${{ steps.key.outputs.mode == 'temporary' && 'Signed with a temporary key (no signing secrets configured). Fine for trying the app; a later properly signed release will not install over it, uninstall first.' || '' }}

@@ -126,6 +126,10 @@ that install over existing installs.
 
 Then: `git tag v1.0.0 && git push origin v1.0.0`.
 
+Without these secrets a tag still produces an APK, but signed with a throwaway key and published as a
+**pre-release**. That is fine for trying the app, but such an APK cannot be updated in place by a later properly
+signed release (uninstall it first).
+
 ## Project layout
 
 ```
