@@ -2,6 +2,9 @@
 
 package sk.kukatel.tv.ui.home
 
+import sk.kukatel.tv.ui.UpdateDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -88,10 +91,10 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
 ) : ViewModel() {
     /** Newer version on GitHub, checked once when the app starts (unless switched off in Settings). */
-    val update: StateFlow<String?> = flow {
+    val update: StateFlow<UpdateResult.Available?> = flow {
         if (!updates.configured || !settings.settings.first().checkUpdates) return@flow
         val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-        (updates.check(current) as? UpdateResult.Available)?.let { emit(it.version) }
+        (updates.check(current) as? UpdateResult.Available)?.let { emit(it) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     suspend fun info(item: TmdbItem) = info.get(item)
@@ -144,6 +147,9 @@ class HomeViewModel @Inject constructor(
         _state.value = if (rows.isEmpty()) HomeState.Error else HomeState.Ready(rows)
     }
 
+    /** "Later" holds until the app is started again. */
+    var asked by mutableStateOf(false)
+
     fun load() { retry.value++ }
 
     fun open(item: TmdbItem, go: (TmdbItem) -> Unit) {
@@ -185,7 +191,10 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Unit, 
             KButton(stringResource(R.string.action_retry), onClick = vm::load)
         }
         is HomeState.Ready -> Column(Modifier.fillMaxSize().safeArea()) {
-            update?.let { KButton(stringResource(R.string.update_available, it), onClick = onUpdate) }
+            update?.let { u ->
+                KButton(stringResource(R.string.update_available, u.version), onClick = onUpdate)
+                if (u.apkUrl != null && !vm.asked) UpdateDialog(u.version, u.apkUrl, onDismiss = { vm.asked = true })
+            }
             val rows = s.rows.map { (it.title ?: stringResource(checkNotNull(it.titleRes))) to it.items }
             Shelves(rows, showRating, vm::info, onOpen = { vm.open(it, onOpen) }, infoHeight = if (update == null) 196.dp else 150.dp)
         }

@@ -177,4 +177,9 @@
     <string name="live_soon">Live TV is coming soon.</string>
     <string name="search_type">Type</string>
     <string name="library_empty">Nothing here yet. Add titles to your list on their detail page.</string>
+    <string name="update_dialog_title">Update this app?</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d %%</string>
+    <string name="update_download_failed">The download failed. Try again.</string>
 </resources>

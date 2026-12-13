@@ -168,4 +168,9 @@
     <string name="live_soon">Live TV už čoskoro.</string>
     <string name="search_type">Typ</string>
     <string name="library_empty">Zatiaľ tu nič nie je. Pridaj si tituly do zoznamu na ich detaile.</string>
+    <string name="update_dialog_title">Aktualizovať appku?</string>
+    <string name="update_now">Aktualizovať</string>
+    <string name="update_later">Neskôr</string>
+    <string name="update_downloading">Sťahujem… %1$d %%</string>
+    <string name="update_download_failed">Stiahnutie sa nepodarilo. Skús to znova.</string>
 </resources>

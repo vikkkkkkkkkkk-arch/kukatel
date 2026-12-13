@@ -2,6 +2,7 @@
 
 package sk.kukatel.tv.ui.settings
 
+import sk.kukatel.tv.ui.UpdateDialog
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
@@ -300,6 +301,11 @@ private fun UpdateStatus(vm: SettingsViewModel) {
         is UpdateResult.Available -> Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.update_available, r.version), color = Accent)
+                var ask by remember { mutableStateOf(false) }
+                r.apkUrl?.let { apk ->
+                    KButton(stringResource(R.string.update_now), onClick = { ask = true })
+                    if (ask) UpdateDialog(r.version, apk, onDismiss = { ask = false })
+                }
                 Text(stringResource(R.string.update_howto), color = TextMuted)
                 Text(r.url, color = TextMuted)
             }

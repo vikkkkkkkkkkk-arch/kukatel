@@ -11,7 +11,8 @@ import javax.inject.Singleton
 
 sealed interface UpdateResult {
     data object UpToDate : UpdateResult
-    data class Available(val version: String, val url: String) : UpdateResult
+    /** [apkUrl] is null when the release carries no APK; then only the page [url] can be shown. */
+    data class Available(val version: String, val url: String, val apkUrl: String? = null) : UpdateResult
     data object Failed : UpdateResult
 }
 
@@ -30,7 +31,7 @@ fun isNewerVersion(latest: String, current: String): Boolean {
 
 /**
  * Looks at the latest GitHub Release of the project this build was made from. Optional (can be turned off in
- * Settings) and sends nothing but the request itself. It only reports; installing is up to the user.
+ * Settings) and sends nothing but the request itself. Installing is done by [UpdateInstaller] after the user agrees.
  */
 @Singleton
 class UpdateChecker @Inject constructor(private val client: OkHttpClient) {
@@ -48,9 +49,15 @@ class UpdateChecker @Inject constructor(private val client: OkHttpClient) {
                 check(r.isSuccessful) { "HTTP ${r.code}" }
                 val json = JSONObject(r.body?.string().orEmpty())
                 val tag = json.getString("tag_name")
-                if (isNewerVersion(tag, currentVersion)) UpdateResult.Available(tag.removePrefix("v"), json.getString("html_url"))
+                if (isNewerVersion(tag, currentVersion)) UpdateResult.Available(tag.removePrefix("v"), json.getString("html_url"), apkUrl(json))
                 else UpdateResult.UpToDate
             }
         }.getOrDefault(UpdateResult.Failed)
+    }
+
+    private fun apkUrl(release: JSONObject): String? {
+        val assets = release.optJSONArray("assets") ?: return null
+        return (0 until assets.length()).map { assets.getJSONObject(it).optString("browser_download_url") }
+            .firstOrNull { it.endsWith(".apk") }
     }
 }

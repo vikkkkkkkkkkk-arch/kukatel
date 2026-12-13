@@ -2,10 +2,12 @@
 
 package sk.kukatel.tv.ui.detail
 
+import sk.kukatel.tv.ui.Backdrop
+import sk.kukatel.tv.ui.autoFocus
+import sk.kukatel.tv.ui.sources.SourcePicker
+import sk.kukatel.tv.ui.sources.SourcesViewModel
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,8 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +63,6 @@ import sk.kukatel.tv.ui.Centered
 import sk.kukatel.tv.ui.KButton
 import sk.kukatel.tv.ui.rememberAutoFocus
 import sk.kukatel.tv.ui.theme.Accent
-import sk.kukatel.tv.ui.theme.Bg
 import sk.kukatel.tv.ui.theme.CardShape
 import sk.kukatel.tv.ui.theme.FocusBorder
 import sk.kukatel.tv.ui.theme.TextMuted
@@ -151,7 +150,12 @@ class DetailViewModel @Inject constructor(
 }
 
 @Composable
-fun DetailScreen(vm: DetailViewModel = hiltViewModel(), onSources: (type: String, id: Int, season: Int, episode: Int) -> Unit) {
+fun DetailScreen(
+    vm: DetailViewModel = hiltViewModel(),
+    onSources: (type: String, id: Int, season: Int, episode: Int) -> Unit,
+    onOpenModules: () -> Unit,
+    onPlay: () -> Unit,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     when (val s = state) {
         DetailState.Loading -> Centered { Text(stringResource(R.string.home_loading), color = TextMuted) }
@@ -160,12 +164,18 @@ fun DetailScreen(vm: DetailViewModel = hiltViewModel(), onSources: (type: String
             Spacer(Modifier.height(16.dp))
             KButton(stringResource(R.string.action_retry), onClick = vm::load)
         }
-        is DetailState.Ready -> DetailContent(vm, s.detail, onSources)
+        is DetailState.Ready -> DetailContent(vm, s.detail, onSources, onOpenModules, onPlay)
     }
 }
 
 @Composable
-private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String, Int, Int, Int) -> Unit) {
+private fun DetailContent(
+    vm: DetailViewModel,
+    d: TmdbDetail,
+    onSources: (String, Int, Int, Int) -> Unit,
+    onOpenModules: () -> Unit,
+    onPlay: () -> Unit,
+) {
     val watched by vm.watched.collectAsStateWithLifecycle()
     val watching by vm.watching.collectAsStateWithLifecycle()
     val csfd by vm.csfd.collectAsStateWithLifecycle()
@@ -175,26 +185,24 @@ private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String
     val isMovie = vm.type == TYPE_MOVIE
     val watchlistLabel = stringResource(if (watching) R.string.watchlist_remove else R.string.watchlist_add)
 
-    AsyncImage(d.backdropUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-    // The picture shows on the right; the text side and the bottom stay plain.
-    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.4f to Bg.copy(alpha = 0.9f), 1f to Bg.copy(alpha = 0.3f))))
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 0.9f to Bg)))
+    Backdrop(d.backdropUrl)
 
+    val sources: SourcesViewModel? = if (isMovie) hiltViewModel() else null
+    val found = sources?.state?.collectAsStateWithLifecycle()?.value
     val first = rememberAutoFocus()
     LazyColumn(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Header(d, isMovie, csfd, showTmdb) }
-        if (isMovie) {
+        if (sources != null) {
+            item { SourcePicker(sources, onOpenModules, onPlay) }
             item {
                 val done = watchedKey(vm.type, vm.id, 0, 0) in watched
+                // Normally the first source takes the focus; these buttons only when there is none to take.
+                val nothing = found != null && !found.searching && !found.noModules && found.streams.isEmpty()
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    KButton(
-                        stringResource(R.string.detail_choose_source),
-                        onClick = { onSources(vm.type, vm.id, 0, 0) },
-                        modifier = first,
-                    )
                     KButton(
                         stringResource(if (done) R.string.detail_unmark_watched else R.string.detail_mark_watched),
                         onClick = { vm.toggleWatched(0, 0) },
+                        modifier = if (nothing) Modifier.autoFocus() else Modifier,
                     )
                     KButton(watchlistLabel, onClick = { vm.toggleWatchlist(d) }, selected = watching)
                 }
@@ -243,7 +251,7 @@ private fun Header(d: TmdbDetail, isMovie: Boolean, csfd: Int?, showTmdb: Boolea
         Text(meta.joinToString("  •  "), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
             d.overview?.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_no_overview),
-            maxLines = 6, overflow = TextOverflow.Ellipsis,
+            maxLines = if (isMovie) 3 else 6, overflow = TextOverflow.Ellipsis,
         )
         val cast = d.credits.cast.take(6).joinToString(", ") { it.name }
         if (cast.isNotEmpty()) Text(stringResource(R.string.detail_cast, cast), color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)

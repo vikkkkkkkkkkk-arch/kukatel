@@ -94,9 +94,11 @@ fun KukatelNav() {
             // Target of the system "Play Next" row.
             deepLinks = listOf(navDeepLink { uriPattern = "kukatel://detail/{type}/{id}" }),
         ) {
-            DetailScreen(onSources = { type, id, season, episode ->
-                nav.navigate("${Routes.SOURCES}/$type/$id/$season/$episode")
-            })
+            DetailScreen(
+                onSources = { type, id, season, episode -> nav.navigate("${Routes.SOURCES}/$type/$id/$season/$episode") },
+                onOpenModules = { nav.navigate(Routes.MODULES) },
+                onPlay = { nav.navigate(Routes.PLAYER) },
+            )
         }
         composable(
             "${Routes.SOURCES}/{type}/{id}/{season}/{episode}",
