@@ -2,6 +2,12 @@
 
 package sk.kukatel.tv.ui.search
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import sk.kukatel.tv.ui.Shelves
+import kotlinx.coroutines.flow.map
+import sk.kukatel.tv.data.SettingsStore
+import sk.kukatel.tv.data.ItemInfo
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -9,14 +15,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,7 +30,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +57,6 @@ import sk.kukatel.tv.data.TmdbItem
 import sk.kukatel.tv.data.tmdbLang
 import sk.kukatel.tv.ui.KButton
 import sk.kukatel.tv.ui.KTextField
-import sk.kukatel.tv.ui.PosterCard
 import sk.kukatel.tv.ui.theme.TextMuted
 import sk.kukatel.tv.ui.theme.safeArea
 import javax.inject.Inject
@@ -68,15 +66,21 @@ data class GenreChoice(val name: String, val movieId: Int?, val tvId: Int?)
 
 enum class SearchType { All, Movies, Series }
 
-data class SearchFilter(val query: String = "", val type: SearchType = SearchType.All, val genre: GenreChoice? = null, val year: Int? = null) {
-    val active: Boolean get() = query.isNotBlank() || genre != null || year != null
+data class SearchFilter(val query: String = "", val type: SearchType = SearchType.All, val genre: GenreChoice? = null, val year: Int? = null, val browse: Boolean = false) {
+    /** Discover ([browse]) always lists something; Search only once there is a title or a filter. */
+    val active: Boolean get() = browse || query.isNotBlank() || genre != null || year != null
 }
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val api: TmdbApi,
     private val modules: ModuleRepository,
+    private val itemInfo: ItemInfo,
+    settings: SettingsStore,
 ) : ViewModel() {
+    val showRating = settings.settings.map { it.showTmdbRating }
+    suspend fun info(item: TmdbItem) = itemInfo.get(item)
+
     val filter = MutableStateFlow(SearchFilter())
 
     val genres: StateFlow<List<GenreChoice>> = flow {
@@ -128,8 +132,10 @@ class SearchViewModel @Inject constructor(
     }
 }
 
+/** Search and, with [discover], the Discover tab: the same filters without a title field, popular titles by default. */
 @Composable
-fun SearchScreen(vm: SearchViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Unit) {
+fun SearchScreen(vm: SearchViewModel = hiltViewModel(), discover: Boolean = false, onOpen: (TmdbItem) -> Unit) {
+    LaunchedEffect(discover) { vm.filter.update { it.copy(browse = discover) } }
     val f by vm.filter.collectAsStateWithLifecycle()
     val (movies, series) = vm.results.collectAsStateWithLifecycle().value
     val genres by vm.genres.collectAsStateWithLifecycle()
@@ -148,17 +154,22 @@ fun SearchScreen(vm: SearchViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Un
     val any = stringResource(R.string.search_any)
     val thisYear = remember { Calendar.getInstance().get(Calendar.YEAR) + 1 }
 
-    Column(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.search_title), style = MaterialTheme.typography.headlineLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            KTextField(f.query, stringResource(R.string.search_hint), onChange = { t -> vm.filter.update { it.copy(query = t) } }, modifier = Modifier.weight(1f), focusOnStart = true)
-            if (voiceAvailable) KButton(stringResource(R.string.search_voice), onClick = { voice.launch(voiceIntent) })
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val types = listOf(SearchType.All to R.string.search_all, SearchType.Movies to R.string.search_movies, SearchType.Series to R.string.search_series)
-            types.forEach { (t, label) ->
-                KButton(stringResource(label), onClick = { vm.filter.update { it.copy(type = t) } }, selected = f.type == t)
+    val showRating by vm.showRating.collectAsStateWithLifecycle(true)
+    val moviesTitle = stringResource(R.string.search_movies)
+    val seriesTitle = stringResource(R.string.search_series)
+    val rows = remember(movies, series) { listOf(moviesTitle to movies, seriesTitle to series).filter { it.second.isNotEmpty() } }
+
+    Column(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!discover) {
+                KTextField(f.query, stringResource(R.string.search_hint), onChange = { t -> vm.filter.update { it.copy(query = t) } }, modifier = Modifier.weight(1f), focusOnStart = true)
+                if (voiceAvailable) KButton(stringResource(R.string.search_voice), onClick = { voice.launch(voiceIntent) })
             }
+            val types = listOf(SearchType.All to R.string.search_all, SearchType.Movies to R.string.search_movies, SearchType.Series to R.string.search_series)
+            ChoiceButton(
+                stringResource(R.string.search_type), types.map { it.first to stringResource(it.second) }, f.type,
+                { t -> vm.filter.update { it.copy(type = t) } },
+            )
             ChoiceButton(
                 stringResource(R.string.search_genre),
                 listOf<Pair<GenreChoice?, String>>(null to any) + genres.map { it to it.name }, f.genre,
@@ -170,28 +181,12 @@ fun SearchScreen(vm: SearchViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Un
                 { y -> vm.filter.update { it.copy(year = y) } },
             )
         }
-        if (f.active && movies.isEmpty() && series.isEmpty()) {
+        if (f.active && !discover && rows.isEmpty()) {
             Text(stringResource(R.string.search_empty), color = TextMuted)
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(130.dp),
-            contentPadding = PaddingValues(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            // Module hits share id -1, so the IMDb id is part of the key.
-            section(R.string.search_movies, movies, vm, onOpen)
-            section(R.string.search_series, series, vm, onOpen)
-        }
-    }
-}
-
-private fun LazyGridScope.section(title: Int, items: List<TmdbItem>, vm: SearchViewModel, onOpen: (TmdbItem) -> Unit) {
-    if (items.isEmpty()) return
-    item(key = "h$title", span = { GridItemSpan(maxLineSpan) }) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-    }
-    items(items, key = { "${it.mediaType}:${it.id}:${it.imdbId}" }) {
-        PosterCard(it, onClick = { vm.open(it, onOpen) })
+        Shelves(
+            rows, showRating, vm::info, onOpen = { vm.open(it, onOpen) },
+            modifier = Modifier.padding(top = 4.dp), infoHeight = 140.dp, focusFirst = discover,
+        )
     }
 }

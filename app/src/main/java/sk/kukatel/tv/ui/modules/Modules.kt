@@ -44,6 +44,7 @@ import sk.kukatel.tv.ui.KTextField
 import sk.kukatel.tv.ui.autoFocus
 import sk.kukatel.tv.ui.theme.Accent
 import sk.kukatel.tv.ui.theme.CardShape
+import sk.kukatel.tv.ui.theme.Ok
 import sk.kukatel.tv.ui.theme.SurfaceDark
 import sk.kukatel.tv.ui.theme.TextMuted
 import sk.kukatel.tv.ui.theme.safeArea
@@ -117,6 +118,15 @@ fun AddModuleRow(vm: ModulesViewModel, modifier: Modifier = Modifier, focusButto
             null -> null
         }
         if (msg != null) Text(stringResource(msg), color = if (result == AddResult.Added) TextMuted else Accent)
+    }
+}
+
+/** Names of the modules already added, each with a check mark (greyed out when switched off). */
+@Composable
+fun AddedModules(modules: List<Module>) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (modules.isNotEmpty()) Text(stringResource(R.string.modules_added, modules.size), style = MaterialTheme.typography.titleMedium)
+        modules.forEach { Text("✓ " + it.name, color = if (it.enabled) Ok else TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 

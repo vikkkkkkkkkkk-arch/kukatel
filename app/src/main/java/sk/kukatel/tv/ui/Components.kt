@@ -2,6 +2,9 @@
 
 package sk.kukatel.tv.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,6 +66,21 @@ fun Modifier.autoFocus(): Modifier = composed {
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { requester.requestFocus() }
     focusRequester(requester)
+}
+
+/**
+ * Like [autoFocus], for items of a lazy list: call it at screen level, outside the list. A lazy item is composed
+ * again when it scrolls back into view, and plain [autoFocus] would then pull the focus back to it.
+ */
+@Composable
+fun rememberAutoFocus(): Modifier {
+    val requester = remember { FocusRequester() }
+    var done by remember { mutableStateOf(false) }
+    // Only the screen's first frames count: a list reopened already scrolled must not grab the focus later.
+    LaunchedEffect(Unit) { repeat(2) { withFrameNanos {} }; done = true }
+    return Modifier.focusRequester(requester).onGloballyPositioned {
+        if (!done) { done = true; requester.requestFocus() }
+    }
 }
 
 /** Button whose focus state is obvious from across the room: it turns solid accent red and grows. */
@@ -136,9 +155,9 @@ fun PosterCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.width(120.dp).aspectRatio(2f / 3f).onFocusChanged { if (it.isFocused) onFocus() },
+        modifier = modifier.width(116.dp).aspectRatio(2f / 3f).onFocusChanged { if (it.isFocused) onFocus() },
         shape = CardDefaults.shape(CardShape),
-        scale = CardDefaults.scale(focusedScale = 1.1f),
+        scale = CardDefaults.scale(focusedScale = 1.12f),
         border = CardDefaults.border(focusedBorder = FocusBorder),
     ) {
         AsyncImage(item.posterUrl, item.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

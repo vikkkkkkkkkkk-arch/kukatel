@@ -2,6 +2,7 @@
 
 package sk.kukatel.tv.ui.sources
 
+import sk.kukatel.tv.ui.rememberAutoFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -136,12 +137,14 @@ fun SourcesScreen(vm: SourcesViewModel = hiltViewModel(), onOpenModules: () -> U
             s.searching -> Text(stringResource(R.string.sources_searching), color = TextMuted)
             s.streams.isEmpty() -> Text(stringResource(R.string.sources_none_found), color = TextMuted)
         }
+        // Created once there is something to focus; the request expires a few frames after creation.
+        val first = if (s.streams.isEmpty()) Modifier else rememberAutoFocus()
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(s.streams) { i, stream ->
                 StreamRow(
                     stream,
                     onClick = { vm.play(stream, onPlay) },
-                    modifier = if (i == 0) Modifier.autoFocus() else Modifier,
+                    modifier = if (i == 0) first else Modifier,
                 )
             }
         }

@@ -36,7 +36,7 @@ import sk.kukatel.tv.data.CalendarEntry
 import sk.kukatel.tv.data.TmdbItem
 import sk.kukatel.tv.data.WatchlistRepository
 import sk.kukatel.tv.ui.Centered
-import sk.kukatel.tv.ui.autoFocus
+import sk.kukatel.tv.ui.rememberAutoFocus
 import sk.kukatel.tv.ui.theme.Accent
 import sk.kukatel.tv.ui.theme.CardShape
 import sk.kukatel.tv.ui.theme.FocusBorder
@@ -62,19 +62,22 @@ fun CalendarScreen(vm: CalendarViewModel = hiltViewModel(), onOpen: (TmdbItem) -
         when {
             list == null -> Centered { Text(stringResource(R.string.home_loading), color = TextMuted) }
             list.isEmpty() -> Text(stringResource(R.string.calendar_empty), color = TextMuted)
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(list) { i, e ->
-                    Card(
-                        onClick = { onOpen(TmdbItem(id = e.item.tmdbId, mediaType = e.item.type, title = e.item.title)) },
-                        modifier = Modifier.fillMaxWidth().then(if (i == 0) Modifier.autoFocus() else Modifier),
-                        shape = CardDefaults.shape(CardShape),
-                        scale = CardDefaults.scale(focusedScale = 1.02f),
-                        border = CardDefaults.border(focusedBorder = FocusBorder),
-                    ) {
-                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(e.date, color = Accent, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(140.dp))
-                            Text(e.item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text(e.label ?: stringResource(R.string.calendar_release), color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else -> {
+              val first = rememberAutoFocus()
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    itemsIndexed(list) { i, e ->
+                        Card(
+                            onClick = { onOpen(TmdbItem(id = e.item.tmdbId, mediaType = e.item.type, title = e.item.title)) },
+                            modifier = Modifier.fillMaxWidth().then(if (i == 0) first else Modifier),
+                            shape = CardDefaults.shape(CardShape),
+                            scale = CardDefaults.scale(focusedScale = 1.02f),
+                            border = CardDefaults.border(focusedBorder = FocusBorder),
+                        ) {
+                            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(e.date, color = Accent, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(140.dp))
+                                Text(e.item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Text(e.label ?: stringResource(R.string.calendar_release), color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }

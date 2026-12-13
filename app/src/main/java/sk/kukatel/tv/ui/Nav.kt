@@ -1,5 +1,10 @@
 package sk.kukatel.tv.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.tv.material3.Text
+import sk.kukatel.tv.R
+import sk.kukatel.tv.ui.library.LibraryScreen
+import sk.kukatel.tv.ui.theme.TextMuted
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -24,6 +29,9 @@ object Routes {
     const val WIZARD = "wizard"
     const val HOME = "home"
     const val SEARCH = "search"
+    const val DISCOVER = "discover"
+    const val LIBRARY = "library"
+    const val LIVE = "live"
     const val DETAIL = "detail"
     const val MODULES = "modules"
     const val SOURCES = "sources"
@@ -33,9 +41,15 @@ object Routes {
     const val PHONE = "phone"
 }
 
+@OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class)
 @Composable
 fun KukatelNav() {
     val nav = rememberNavController()
+    // Tabs replace each other on top of Home, so Back from any tab returns there.
+    fun select(tab: Tab) {
+        if (tab == Tab.Home) nav.popBackStack(Routes.HOME, inclusive = false)
+        else nav.navigate(tab.route) { popUpTo(Routes.HOME); launchSingleTop = true }
+    }
     NavHost(nav, startDestination = Routes.SPLASH) {
         composable(Routes.SPLASH) {
             SplashScreen { route ->
@@ -48,20 +62,31 @@ fun KukatelNav() {
             }
         }
         composable(Routes.HOME) {
-            HomeScreen(
-                onOpen = { nav.navigate(detailRoute(it)) },
-                onSearch = { nav.navigate(Routes.SEARCH) },
-                onModules = { nav.navigate(Routes.MODULES) },
-                onCalendar = { nav.navigate(Routes.CALENDAR) },
-                onSettings = { nav.navigate(Routes.SETTINGS) },
-            )
+            WithRail(Tab.Home, ::select) {
+                HomeScreen(onOpen = { nav.navigate(detailRoute(it)) }, onUpdate = { select(Tab.Settings) })
+            }
         }
-        composable(Routes.SETTINGS) { SettingsScreen(onPhone = { nav.navigate(Routes.PHONE) }) }
+        composable(Routes.SEARCH) {
+            WithRail(Tab.Search, ::select) { SearchScreen(onOpen = { nav.navigate(detailRoute(it)) }) }
+        }
+        composable(Routes.DISCOVER) {
+            WithRail(Tab.Discover, ::select) { SearchScreen(discover = true, onOpen = { nav.navigate(detailRoute(it)) }) }
+        }
+        composable(Routes.LIBRARY) {
+            WithRail(Tab.Library, ::select) {
+                LibraryScreen(onOpen = { nav.navigate(detailRoute(it)) }, onCalendar = { nav.navigate(Routes.CALENDAR) })
+            }
+        }
+        composable(Routes.LIVE) {
+            WithRail(Tab.Live, ::select, focusMenu = true) { Centered { Text(stringResource(R.string.live_soon), color = TextMuted) } }
+        }
+        composable(Routes.SETTINGS) {
+            WithRail(Tab.Settings, ::select) {
+                SettingsScreen(onPhone = { nav.navigate(Routes.PHONE) }, onModules = { nav.navigate(Routes.MODULES) })
+            }
+        }
         composable(Routes.PHONE) { PhoneSetupScreen() }
         composable(Routes.CALENDAR) { CalendarScreen(onOpen = { nav.navigate(detailRoute(it)) }) }
-        composable(Routes.SEARCH) {
-            SearchScreen(onOpen = { nav.navigate(detailRoute(it)) })
-        }
         composable(Routes.MODULES) { ModulesScreen() }
         composable(
             "${Routes.DETAIL}/{type}/{id}",

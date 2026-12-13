@@ -1,5 +1,7 @@
 package sk.kukatel.tv.ui.theme
 
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.composed
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.RectangleShape
 val Bg = Color(0xFF09090B)
 val SurfaceDark = Color(0xFF18181B)
 val Accent = Color(0xFFFF3B3B)
+val Ok = Color(0xFF3DDC84)
 val TextPrimary = Color(0xFFFAFAFA)
 val TextMuted = Color(0xFFA1A1AA)
 
@@ -27,7 +30,12 @@ val CardShape = RoundedCornerShape(12.dp)
 val FocusBorder = Border(BorderStroke(3.dp, Accent), shape = CardShape)
 
 /** TV overscan-safe margins (5% horizontally, 5% vertically on a 1080p screen). */
-fun Modifier.safeArea(): Modifier = padding(PaddingValues(horizontal = 48.dp, vertical = 27.dp))
+fun Modifier.safeArea(): Modifier = composed {
+    // Next to the side menu the overscan margin on the left is already used up by the menu.
+    padding(start = LocalStartMargin.current, end = 48.dp, top = 27.dp, bottom = 27.dp)
+}
+
+val LocalStartMargin = compositionLocalOf { 48.dp }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

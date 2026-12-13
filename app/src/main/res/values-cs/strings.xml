@@ -155,4 +155,17 @@
     <string name="settings_csfd_rating_label">Hodnocení ČSFD</string>
     <string name="settings_updates_label">Kontrolovat aktualizace</string>
     <string name="web_saved_ok">Uloženo.</string>
+    <string name="web_token_ok">TMDB token uložen</string>
+    <string name="web_token_none">TMDB token zatím chybí</string>
+    <string name="web_offline">TV neodpovídá. Nech otevřenou obrazovku s QR kódem.</string>
+    <string name="modules_added">Přidané moduly (%1$d)</string>
+    <string name="info_movie">Film</string>
+    <string name="info_series">Seriál</string>
+    <string name="nav_home">Domů</string>
+    <string name="nav_discover">Objevovat</string>
+    <string name="nav_library">Knihovna</string>
+    <string name="nav_live">Live TV</string>
+    <string name="live_soon">Live TV už brzy.</string>
+    <string name="search_type">Typ</string>
+    <string name="library_empty">Zatím tu nic není. Přidej si tituly do seznamu na jejich detailu.</string>
 </resources>

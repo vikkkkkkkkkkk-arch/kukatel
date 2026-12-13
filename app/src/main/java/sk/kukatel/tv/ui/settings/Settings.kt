@@ -38,6 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import sk.kukatel.tv.ui.theme.Ok
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,7 +65,7 @@ import sk.kukatel.tv.data.orderRows
 import sk.kukatel.tv.ui.ChoiceButton
 import sk.kukatel.tv.ui.KButton
 import sk.kukatel.tv.ui.KTextField
-import sk.kukatel.tv.ui.autoFocus
+import sk.kukatel.tv.ui.rememberAutoFocus
 import sk.kukatel.tv.ui.home.HomeRow
 import sk.kukatel.tv.ui.theme.Accent
 import sk.kukatel.tv.ui.theme.CardShape
@@ -98,6 +100,8 @@ class SettingsViewModel @Inject constructor(
     /** Null until DataStore answered. */
     val settings: StateFlow<AppSettings?> = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val hasToken = store.token.map { !it.isNullOrBlank() }
+
     private val _token = MutableStateFlow(TokenState.Idle)
     val tokenState: StateFlow<TokenState> = _token
 
@@ -126,7 +130,7 @@ class SettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onPhone: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onPhone: () -> Unit, onModules: () -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val settings = s ?: return
     val on = stringResource(R.string.settings_on)
@@ -134,10 +138,12 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onPhone: () -> Unit)
     // One quiet check when the screen opens, if the user did not turn it off.
     LaunchedEffect(settings.checkUpdates) { if (settings.checkUpdates && vm.updatesConfigured) vm.checkUpdates() }
 
-    LazyColumn(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val first = rememberAutoFocus()
+    LazyColumn(Modifier.fillMaxSize().safeArea().padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge) }
 
-        item { WideButton(stringResource(R.string.settings_phone), Modifier.autoFocus()) { onPhone() } }
+        item { WideButton(stringResource(R.string.settings_phone), first) { onPhone() } }
+        item { WideButton(stringResource(R.string.home_modules)) { onModules() } }
 
         item { Section(R.string.settings_section_general) }
         item { LanguageButton() }
@@ -266,13 +272,15 @@ private fun TokenEditor(vm: SettingsViewModel) {
     val state by vm.tokenState.collectAsStateWithLifecycle()
     var token by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val saved by vm.hasToken.collectAsStateWithLifecycle(false)
+        if (saved) Text("✓ " + stringResource(R.string.web_token_ok), color = Ok)
         KTextField(
             token, stringResource(R.string.wizard_token_hint),
             onChange = { token = it; if (state != TokenState.Idle && state != TokenState.Checking) vm.resetToken() },
             modifier = Modifier.fillMaxWidth(), keyboardType = KeyboardType.Ascii,
         )
         when (state) {
-            TokenState.Ok -> Text(stringResource(R.string.web_token_saved), color = TextMuted)
+            TokenState.Ok -> {}
             TokenState.Invalid -> Text(stringResource(R.string.wizard_token_invalid), color = Accent)
             TokenState.NetworkError -> Text(stringResource(R.string.wizard_token_network_error), color = Accent)
             TokenState.Checking -> Text(stringResource(R.string.wizard_token_checking), color = TextMuted)

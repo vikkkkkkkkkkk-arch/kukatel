@@ -164,4 +164,17 @@
     <string name="settings_csfd_rating_label">ČSFD rating</string>
     <string name="settings_updates_label">Check for updates</string>
     <string name="web_saved_ok">Saved.</string>
+    <string name="web_token_ok">TMDB token saved</string>
+    <string name="web_token_none">No TMDB token yet</string>
+    <string name="web_offline">The TV did not answer. Keep the QR code screen open.</string>
+    <string name="modules_added">Added modules (%1$d)</string>
+    <string name="info_movie">Movie</string>
+    <string name="info_series">Series</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_live">Live TV</string>
+    <string name="live_soon">Live TV is coming soon.</string>
+    <string name="search_type">Type</string>
+    <string name="library_empty">Nothing here yet. Add titles to your list on their detail page.</string>
 </resources>

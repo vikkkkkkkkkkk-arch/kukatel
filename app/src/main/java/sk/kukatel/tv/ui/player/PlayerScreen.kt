@@ -2,6 +2,7 @@
 
 package sk.kukatel.tv.ui.player
 
+import sk.kukatel.tv.ui.rememberAutoFocus
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -309,6 +310,7 @@ private fun TracksMenu(engine: PlayerEngine, version: Int, onChanged: () -> Unit
     val subs = remember(version) { engine.subtitleTracks() }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f))
+        val first = rememberAutoFocus()
         LazyColumn(
             Modifier.width(520.dp).fillMaxHeight().background(Color(0xE6000000)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -317,7 +319,7 @@ private fun TracksMenu(engine: PlayerEngine, version: Int, onChanged: () -> Unit
             if (audio.isEmpty()) item { Text(stringResource(R.string.player_no_tracks), color = TextMuted) }
             itemsIndexed(audio) { i, t ->
                 KButton(t.label, onClick = { engine.selectAudio(t.id); onChanged() }, selected = t.selected,
-                    modifier = Modifier.fillMaxWidth().then(if (i == 0) Modifier.autoFocus() else Modifier))
+                    modifier = Modifier.fillMaxWidth().then(if (i == 0) first else Modifier))
             }
             item { Text(stringResource(R.string.player_subtitles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp)) }
             item {

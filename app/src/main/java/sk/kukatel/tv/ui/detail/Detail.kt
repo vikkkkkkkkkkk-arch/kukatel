@@ -60,7 +60,7 @@ import sk.kukatel.tv.data.tmdbLang
 import sk.kukatel.tv.data.watchedKey
 import sk.kukatel.tv.ui.Centered
 import sk.kukatel.tv.ui.KButton
-import sk.kukatel.tv.ui.autoFocus
+import sk.kukatel.tv.ui.rememberAutoFocus
 import sk.kukatel.tv.ui.theme.Accent
 import sk.kukatel.tv.ui.theme.Bg
 import sk.kukatel.tv.ui.theme.CardShape
@@ -117,7 +117,12 @@ class DetailViewModel @Inject constructor(
         _state.value = DetailState.Loading
         viewModelScope.launch {
             val lang = tmdbLang()
-            runCatching { if (type == TYPE_MOVIE) api.movie(id, lang) else api.tv(id, lang) }
+            suspend fun fetch(l: String) = if (type == TYPE_MOVIE) api.movie(id, l) else api.tv(id, l)
+            runCatching {
+                val d = fetch(lang)
+                // TMDB often has no Slovak or Czech description; English is better than none.
+                if (!d.overview.isNullOrBlank()) d else d.copy(overview = runCatching { fetch("en-US").overview }.getOrNull())
+            }
                 .onSuccess { d ->
                     _state.value = DetailState.Ready(d)
                     // ČSFD is only asked when the user wants its rating shown (it sends the title to csfd.cz).
@@ -172,6 +177,7 @@ private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String
     AsyncImage(d.backdropUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = 0.6f), 0.5f to Bg.copy(alpha = 0.92f), 1f to Bg)))
 
+    val first = rememberAutoFocus()
     LazyColumn(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Header(d, isMovie, csfd, showTmdb) }
         if (isMovie) {
@@ -181,7 +187,7 @@ private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String
                     KButton(
                         stringResource(R.string.detail_choose_source),
                         onClick = { onSources(vm.type, vm.id, 0, 0) },
-                        modifier = Modifier.autoFocus(),
+                        modifier = first,
                     )
                     KButton(
                         stringResource(if (done) R.string.detail_unmark_watched else R.string.detail_mark_watched),
@@ -192,7 +198,7 @@ private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String
             }
         } else {
             item {
-                KButton(watchlistLabel, onClick = { vm.toggleWatchlist(d) }, selected = watching, modifier = Modifier.autoFocus())
+                KButton(watchlistLabel, onClick = { vm.toggleWatchlist(d) }, selected = watching, modifier = first)
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp)) {

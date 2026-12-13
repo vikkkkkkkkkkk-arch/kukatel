@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sk.kukatel.tv.R
 import sk.kukatel.tv.data.SettingsStore
@@ -49,6 +50,8 @@ import sk.kukatel.tv.ui.KButton
 import sk.kukatel.tv.ui.KTextField
 import sk.kukatel.tv.ui.autoFocus
 import sk.kukatel.tv.ui.modules.AddModuleRow
+import sk.kukatel.tv.ui.modules.AddedModules
+import sk.kukatel.tv.ui.theme.Ok
 import sk.kukatel.tv.ui.modules.ModulesViewModel
 import sk.kukatel.tv.ui.phone.PhoneSetupPanel
 import sk.kukatel.tv.ui.rememberQr
@@ -70,6 +73,7 @@ class WizardViewModel @Inject constructor(
 
     /** Emits when the token is saved from somewhere else, e.g. the phone page. The first value (current) is skipped. */
     val tokenChanges: Flow<String?> = store.token.drop(1)
+    val hasToken: Flow<Boolean> = store.token.map { !it.isNullOrBlank() }
 
     fun verify(token: String) {
         _state.value = TokenState.Checking
@@ -146,6 +150,8 @@ private fun TokenStep(vm: WizardViewModel, onNext: () -> Unit) {
                 keyboardType = KeyboardType.Ascii,
                 focusOnStart = true,
             )
+            val saved by vm.hasToken.collectAsStateWithLifecycle(false)
+            if (saved && state == TokenState.Idle) Text("✓ " + stringResource(R.string.web_token_ok), color = Ok)
             when (state) {
                 TokenState.Invalid -> Text(stringResource(R.string.wizard_token_invalid), color = Accent)
                 TokenState.NetworkError -> Text(stringResource(R.string.wizard_token_network_error), color = Accent)
@@ -154,7 +160,7 @@ private fun TokenStep(vm: WizardViewModel, onNext: () -> Unit) {
             }
             KButton(
                 stringResource(R.string.wizard_token_verify),
-                onClick = { vm.verify(token) },
+                onClick = { if (saved && token.isBlank()) next() else vm.verify(token) }, // no retyping a saved token
                 enabled = state != TokenState.Checking,
             )
         }
@@ -181,6 +187,9 @@ private fun FinishStep(onFinish: () -> Unit, modules: ModulesViewModel = hiltVie
             AddModuleRow(modules)
             Spacer(Modifier.height(24.dp))
             KButton(stringResource(R.string.action_finish), onClick = onFinish, modifier = Modifier.autoFocus())
+            Spacer(Modifier.height(16.dp))
+            val added by modules.modules.collectAsStateWithLifecycle()
+            AddedModules(added.orEmpty())
         }
         PhoneSetupPanel(modifier = Modifier.width(260.dp), qrSize = 180.dp)
     }
