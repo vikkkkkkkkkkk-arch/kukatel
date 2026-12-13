@@ -41,9 +41,14 @@ private fun settingsFields(r: Context, s: AppSettings, language: String): String
  * The page the phone opens. Self-contained (the phone may have no internet). Token and module state is
  * fetched from /state and written with textContent only, because module names come from third parties.
  */
-internal fun phonePage(r: Context, key: String, settings: AppSettings, language: String): String {
+internal fun phonePage(r: Context, key: String, settings: AppSettings, language: String, askToken: Boolean): String {
     fun t(id: Int) = esc(r.getString(id))
     fun js(id: Int) = JSONObject.quote(r.getString(id)) // also escapes "</"
+    val tokenSection = """
+<section><h2>${t(R.string.wizard_token_title)}</h2>
+<form onsubmit="return send(this,'/token','token')"><input placeholder="${t(R.string.wizard_token_hint)}" aria-label="${t(R.string.wizard_token_hint)}" autocapitalize="off" autocomplete="off" required>
+<button>${t(R.string.web_save)}</button></form></section>
+""".trim()
     return """
 <!doctype html><html lang="${esc(r.resources.configuration.locales[0].language)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
@@ -81,13 +86,11 @@ a{color:var(--text)}
 </style></head><body>
 <h1><i></i>KUKATEL</h1>
 <div class="tv" aria-live="polite">
-<div class="line" id="st"><b></b><span>${t(R.string.web_token_none)}</span></div>
+${if (askToken) "<div class=\"line\" id=\"st\"><b></b><span>${t(R.string.web_token_none)}</span></div>" else ""}
 <div class="line" id="sm"><b></b><span>${t(R.string.modules_title)}: 0</span></div>
 </div><div class="stand"></div>
 
-<section><h2>${t(R.string.wizard_token_title)}</h2>
-<form onsubmit="return send(this,'/token','token')"><input placeholder="${t(R.string.wizard_token_hint)}" aria-label="${t(R.string.wizard_token_hint)}" autocapitalize="off" autocomplete="off" required>
-<button>${t(R.string.web_save)}</button></form></section>
+${if (askToken) tokenSection else ""}
 
 <section><h2>${t(R.string.modules_title)}</h2>
 <form onsubmit="return send(this,'/module','url')"><input type="url" placeholder="${t(R.string.modules_add_hint)}" aria-label="${t(R.string.modules_add_hint)}" autocapitalize="off" autocomplete="off" required>
@@ -111,7 +114,7 @@ function line(id,done,text){${'$'}(id).classList.toggle('done',done);${'$'}(id).
 function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 async function refresh(){
   const s=await(await fetch('/state?k='+K)).json();
-  line('st',s.token,s.token?TOKEN_OK:TOKEN_NONE);
+  if(${'$'}('st'))line('st',s.token,s.token?TOKEN_OK:TOKEN_NONE);
   line('sm',s.modules.length>0,MODS+': '+s.modules.length);
   ${'$'}('none').hidden=s.modules.length>0;
   ${'$'}('mods').replaceChildren(...s.modules.map(m=>{

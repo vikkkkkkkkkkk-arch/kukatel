@@ -63,4 +63,28 @@ class StreamParserTest {
         assertFalse(m.supports("stream", "movie", "kitsu:1"))
         assertTrue(m.catalogs.first().searchable)
     }
+
+    @Test
+    fun readsCzechSlovakEnglishAudio() {
+        assertEquals(listOf("en", "cs", "sk"), StreamParser.parse("Film 1080p CZ SK EN").languages)
+        assertEquals(listOf("cs"), StreamParser.parse("Film český dabing").languages)
+        assertEquals(listOf("cs", "sk"), StreamParser.parse("Film 🇨🇿🇸🇰").languages)
+        // "en" in lower case is an ordinary word in several languages.
+        assertTrue(StreamParser.parse("en la casa").languages.isEmpty())
+    }
+
+    @Test
+    fun subtitleMentionsAreNotAudio() {
+        val a = StreamParser.parse("Film EN, CZ titulky")
+        assertEquals(listOf("en"), a.languages)
+        assertEquals(listOf("cs"), a.subLanguages)
+        val b = StreamParser.parse("CZ dabing | titulky: SK, EN")
+        assertEquals(listOf("cs"), b.languages)
+        assertEquals(listOf("en", "sk"), b.subLanguages)
+    }
+
+    @Test
+    fun languageLabels() {
+        assertEquals(listOf("CZ", "SK", "EN", "CZ"), listOf("cze", "slk", "eng", "cs").map(::languageLabel))
+    }
 }

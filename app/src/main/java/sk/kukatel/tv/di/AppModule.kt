@@ -18,6 +18,8 @@ import sk.kukatel.tv.data.AppDb
 import sk.kukatel.tv.data.MIGRATION_1_2
 import sk.kukatel.tv.data.MIGRATION_2_3
 import sk.kukatel.tv.data.MIGRATION_3_4
+import sk.kukatel.tv.data.MIGRATION_4_5
+import sk.kukatel.tv.data.ProfileDao
 import sk.kukatel.tv.data.WatchlistDao
 import sk.kukatel.tv.data.ProgressDao
 import sk.kukatel.tv.data.ModuleApi
@@ -38,8 +40,9 @@ object AppModule {
 
     @Provides @Singleton
     fun db(@ApplicationContext ctx: Context): AppDb =
-        Room.databaseBuilder(ctx, AppDb::class.java, "kukatel.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        Room.databaseBuilder(ctx, AppDb::class.java, "kukatel.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
+    @Provides fun profileDao(db: AppDb): ProfileDao = db.profiles()
     @Provides fun watchlistDao(db: AppDb): WatchlistDao = db.watchlist()
     @Provides fun progressDao(db: AppDb): ProgressDao = db.progress()
     @Provides fun watchedDao(db: AppDb): WatchedDao = db.watched()

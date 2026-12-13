@@ -35,7 +35,8 @@ fun InfoPanel(item: TmdbItem, showRating: Boolean, load: suspend (TmdbItem) -> I
     val stars = if (showRating && rating > 0) stringResource(R.string.home_rating, rating) else null
     val meta = listOfNotNull(info?.year, info?.genres?.takeIf { it.isNotEmpty() }, kind, info?.runtime?.let { "$it min" }, stars)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(item.displayTitle, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val title = MaterialTheme.typography.displaySmall
+        Text(item.displayTitle, style = title.copy(fontSize = title.fontSize * 0.8f, lineHeight = title.lineHeight * 0.8f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(meta.joinToString("  •  "), maxLines = 1, overflow = TextOverflow.Ellipsis)
         // Takes what is left of the panel; the last line that fits ends with an ellipsis.
         Text(

@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,11 +161,14 @@ fun SearchScreen(vm: SearchViewModel = hiltViewModel(), discover: Boolean = fals
     val moviesTitle = stringResource(R.string.search_movies)
     val seriesTitle = stringResource(R.string.search_series)
     val rows = remember(movies, series) { listOf(moviesTitle to movies, seriesTitle to series).filter { it.second.isNotEmpty() } }
+    // After Back from a title the focus returns to its poster instead of the title field.
+    var onPoster by rememberSaveable { mutableStateOf(false) }
+    val focusField = remember { !onPoster }
 
     Column(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!discover) {
-                KTextField(f.query, stringResource(R.string.search_hint), onChange = { t -> vm.filter.update { it.copy(query = t) } }, modifier = Modifier.weight(1f), focusOnStart = true)
+                KTextField(f.query, stringResource(R.string.search_hint), onChange = { t -> vm.filter.update { it.copy(query = t) } }, modifier = Modifier.weight(1f), focusOnStart = focusField, keyboardOnOk = true)
                 if (voiceAvailable) KButton(stringResource(R.string.search_voice), onClick = { voice.launch(voiceIntent) })
             }
             val types = listOf(SearchType.All to R.string.search_all, SearchType.Movies to R.string.search_movies, SearchType.Series to R.string.search_series)
@@ -186,7 +192,7 @@ fun SearchScreen(vm: SearchViewModel = hiltViewModel(), discover: Boolean = fals
         }
         Shelves(
             rows, showRating, vm::info, onOpen = { vm.open(it, onOpen) },
-            modifier = Modifier.padding(top = 4.dp), infoHeight = 140.dp, focusFirst = discover,
+            modifier = Modifier.padding(top = 4.dp), infoHeight = 140.dp, focusFirst = discover || !focusField, onFocused = { onPoster = true },
         )
     }
 }

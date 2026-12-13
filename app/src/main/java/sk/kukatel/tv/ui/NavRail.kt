@@ -4,6 +4,11 @@ package sk.kukatel.tv.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +56,9 @@ enum class Tab(val route: String, @DrawableRes val icon: Int, @StringRes val lab
 @Composable
 fun WithRail(current: Tab, onSelect: (Tab) -> Unit, focusMenu: Boolean = false, content: @Composable () -> Unit) {
     val selected = remember { FocusRequester() }
+    var inContent by remember { mutableStateOf(false) }
+    // Back from the content steps out to the menu; only Back on the menu leaves the tab.
+    BackHandler(enabled = inContent) { selected.requestFocus() }
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxHeight().width(80.dp).padding(start = 20.dp)
@@ -77,6 +85,6 @@ fun WithRail(current: Tab, onSelect: (Tab) -> Unit, focusMenu: Boolean = false, 
                 }
             }
         }
-        Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalStartMargin provides 20.dp) { content() } }
+        Box(Modifier.weight(1f).onFocusChanged { inContent = it.hasFocus }) { CompositionLocalProvider(LocalStartMargin provides 20.dp) { content() } }
     }
 }

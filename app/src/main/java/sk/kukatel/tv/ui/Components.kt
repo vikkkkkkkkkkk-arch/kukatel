@@ -25,6 +25,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,13 +116,19 @@ fun KTextField(
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
     focusOnStart: Boolean = false,
+    keyboardOnOk: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // With [keyboardOnOk] the field is read-only, so no keyboard opens, until OK is pressed on it.
+    var editing by remember { mutableStateOf(false) }
+    LaunchedEffect(editing) { if (editing) keyboard?.show() }
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
+        readOnly = keyboardOnOk && !editing,
         textStyle = TextStyle(color = TextPrimary, fontSize = MaterialTheme.typography.bodyLarge.fontSize),
         cursorBrush = SolidColor(Accent),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
@@ -131,6 +138,10 @@ fun KTextField(
             .then(if (focusOnStart) Modifier.autoFocus() else Modifier)
             // A text field would otherwise swallow D-pad up/down; left/right still move the cursor.
             .onPreviewKeyEvent { e ->
+                if (keyboardOnOk && (e.key == Key.DirectionCenter || e.key == Key.Enter)) {
+                    if (e.type == KeyEventType.KeyUp) { editing = true; keyboard?.show() }
+                    return@onPreviewKeyEvent true
+                }
                 val dir = when (e.key) {
                     Key.DirectionDown -> FocusDirection.Down
                     Key.DirectionUp -> FocusDirection.Up
@@ -138,7 +149,7 @@ fun KTextField(
                 }
                 if (dir != null && e.type == KeyEventType.KeyDown) { focusManager.moveFocus(dir); true } else dir != null
             }
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { focused = it.isFocused; if (!it.isFocused) editing = false }
             .background(SurfaceDark, CardShape)
             .border(BorderStroke(if (focused) 3.dp else 1.dp, if (focused) Accent else TextMuted), CardShape)
             .padding(16.dp),
@@ -152,9 +163,11 @@ fun PosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onFocus: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
 ) {
     Card(
         onClick = onClick,
+        onLongClick = onLongClick,
         modifier = modifier.width(116.dp).aspectRatio(2f / 3f).onFocusChanged { if (it.isFocused) onFocus() },
         shape = CardDefaults.shape(CardShape),
         scale = CardDefaults.scale(focusedScale = 1.12f),

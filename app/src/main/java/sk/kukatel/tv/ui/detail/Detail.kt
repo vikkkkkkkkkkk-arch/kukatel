@@ -22,6 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -189,6 +192,8 @@ private fun DetailContent(
 
     val sources: SourcesViewModel? = if (isMovie) hiltViewModel() else null
     val found = sources?.state?.collectAsStateWithLifecycle()?.value
+    // Back from the sources page returns to the episode it was opened from.
+    var lastEpisode by rememberSaveable { mutableIntStateOf(0) }
     val first = rememberAutoFocus()
     LazyColumn(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Header(d, isMovie, csfd, showTmdb) }
@@ -209,7 +214,7 @@ private fun DetailContent(
             }
         } else {
             item {
-                KButton(watchlistLabel, onClick = { vm.toggleWatchlist(d) }, selected = watching, modifier = first)
+                KButton(watchlistLabel, onClick = { vm.toggleWatchlist(d) }, selected = watching, modifier = if (lastEpisode == 0) first else Modifier)
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp)) {
@@ -227,7 +232,8 @@ private fun DetailContent(
                 EpisodeRow(
                     ep,
                     watched = watchedKey(vm.type, vm.id, season, ep.number) in watched,
-                    onClick = { onSources(vm.type, vm.id, season, ep.number) },
+                    modifier = if (ep.number == lastEpisode) first else Modifier,
+                    onClick = { lastEpisode = ep.number; onSources(vm.type, vm.id, season, ep.number) },
                     onLongClick = { vm.toggleWatched(season, ep.number) },
                 )
             }
@@ -259,11 +265,11 @@ private fun Header(d: TmdbDetail, isMovie: Boolean, csfd: Int?, showTmdb: Boolea
 }
 
 @Composable
-private fun EpisodeRow(ep: Episode, watched: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun EpisodeRow(ep: Episode, watched: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = CardDefaults.shape(CardShape),
         scale = CardDefaults.scale(focusedScale = 1.02f),
         border = CardDefaults.border(focusedBorder = FocusBorder),

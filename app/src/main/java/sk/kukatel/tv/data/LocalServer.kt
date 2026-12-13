@@ -103,7 +103,8 @@ class LocalServer @Inject constructor(
             return when (session.method to session.uri) {
                 Method.GET to "/" -> newFixedLengthResponse(
                     Response.Status.OK, "text/html; charset=utf-8",
-                    phonePage(res, key, runBlocking { store.settings.first() }, AppCompatDelegate.getApplicationLocales().get(0)?.language.orEmpty()),
+                    phonePage(res, key, runBlocking { store.settings.first() }, AppCompatDelegate.getApplicationLocales().get(0)?.language.orEmpty(),
+                        askToken = !runBlocking { store.setupDone.first() }),
                 )
                 Method.GET to "/state" -> json(state())
                 Method.GET to "/export" -> runBlocking { backup.export() }.let {
@@ -111,7 +112,7 @@ class LocalServer @Inject constructor(
                         addHeader("Content-Disposition", "attachment; filename=\"kukatel-backup.json\"")
                     }
                 }
-                Method.POST to "/token" -> {
+                Method.POST to "/token" -> if (runBlocking { store.setupDone.first() }) text(Response.Status.FORBIDDEN, "forbidden") else {
                     val r = runBlocking { auth.verifyAndSave(session.parms["token"].orEmpty()) }
                     reply(res, r == TokenState.Ok, when (r) {
                         TokenState.Ok -> R.string.web_token_saved

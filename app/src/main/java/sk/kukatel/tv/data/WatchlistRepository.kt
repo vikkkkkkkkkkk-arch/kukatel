@@ -30,7 +30,7 @@ class WatchlistRepository @Inject constructor(
     fun isWatching(type: String, tmdbId: Int): Flow<Boolean> = dao.contains(watchKey(type, tmdbId))
 
     suspend fun add(type: String, d: TmdbDetail) {
-        dao.upsert(
+        dao.add(
             WatchItem(
                 key = watchKey(type, d.id), type = type, tmdbId = d.id, title = d.displayTitle,
                 posterUrl = d.posterUrl, imdbId = d.externalIds.imdbId, addedAt = System.currentTimeMillis(),
@@ -46,18 +46,18 @@ class WatchlistRepository @Inject constructor(
     /** Called by the periodic worker. Updates the stored state and returns what is new. */
     suspend fun check(): List<Alert> {
         val alerts = mutableListOf<Alert>()
-        for (item in dao.snapshot()) {
+        for (item in dao.everyone()) {
             try {
                 if (item.type == TYPE_TV) {
                     val last = tmdb.tv(item.tmdbId, tmdbLang(), "external_ids").lastEpisodeToAir ?: continue
                     if (last.code > item.lastEpisode) {
-                        dao.upsert(item.copy(lastEpisode = last.code))
+                        dao.update(item.copy(lastEpisode = last.code))
                         alerts += Alert.NewEpisode(item, last.season, last.episode, last.name)
                     }
                 } else if (!item.sourceNotified && item.imdbId != null) {
                     val found = modules.enabled.first().any { modules.streams(it, item.type, item.imdbId, 0, 0).isNotEmpty() }
                     if (found) {
-                        dao.upsert(item.copy(sourceNotified = true))
+                        dao.update(item.copy(sourceNotified = true))
                         alerts += Alert.SourceFound(item)
                     }
                 }
@@ -67,7 +67,8 @@ class WatchlistRepository @Inject constructor(
                 // One unreachable title must not stop the check for the others; it is retried next run.
             }
         }
-        return alerts
+        // Two users following one title get one notification.
+        return alerts.distinctBy { it.item.key }
     }
 
     /** Upcoming episodes of followed series and unreleased followed movies, soonest first. */

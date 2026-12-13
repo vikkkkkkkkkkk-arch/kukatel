@@ -62,6 +62,7 @@ import sk.kukatel.tv.data.TmdbDetail
 import sk.kukatel.tv.data.tmdbLang
 import sk.kukatel.tv.data.StreamParser
 import sk.kukatel.tv.data.StreamTags
+import sk.kukatel.tv.data.languageLabel
 import sk.kukatel.tv.ui.KButton
 import sk.kukatel.tv.ui.autoFocus
 import sk.kukatel.tv.ui.theme.CardShape
@@ -81,6 +82,8 @@ data class SourcesState(
     val detail: TmdbDetail? = null,
     /** Set for a series: the episode the sources belong to. */
     val episode: Episode? = null,
+    /** From the subtitle addons; they are offered in the player for every source. */
+    val addonSubtitles: List<String> = emptyList(),
 ) {
     val searching: Boolean get() = pending > 0
 }
@@ -132,6 +135,10 @@ class SourcesViewModel @Inject constructor(
             return@coroutineScope
         }
         _state.value = SourcesState(pending = modules.size, detail = detail, episode = ep)
+        launch {
+            val found = repo.subtitles(type, imdb, season, episode).mapNotNull { it.lang?.let(::languageLabel) }.distinct()
+            _state.value = _state.value.copy(addonSubtitles = found.sortedByLanguage())
+        }
         // Results appear as each module answers, so one slow addon never blocks the list.
         modules.forEach { m ->
             launch {
@@ -210,11 +217,15 @@ fun SourcePicker(vm: SourcesViewModel, onOpenModules: () -> Unit, onPlay: () -> 
                         Text(headline(stream.tags), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val line = listOfNotNull(stream.tags.sizeBytes?.let(::formatSize), stream.tags.codec, stream.moduleName)
                         Text(line.joinToString("  •  "), style = MaterialTheme.typography.labelMedium, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Always two lines, so cards keep one height.
+                        Text("🔊 " + audioLabels(stream).joinToString(" ").ifEmpty { "?" }, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("💬 " + subtitleLabels(stream).joinToString(" ").ifEmpty { "–" }, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
         (picked?.takeIf { it in shown } ?: shown.firstOrNull())?.let { SourceDetails(it) }
+        if (s.addonSubtitles.isNotEmpty()) Text(stringResource(R.string.sources_addon_subs, s.addonSubtitles.joinToString(" ")), color = TextMuted)
     }
 }
 
@@ -224,16 +235,24 @@ private fun SourceDetails(s: SourceStream) {
         Modifier.fillMaxWidth().background(SurfaceDark, CardShape).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(s.title.lineSequence().firstOrNull().orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(s.title, maxLines = 4, overflow = TextOverflow.Ellipsis)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             labels(s.tags).forEach { Chip(it) }
         }
-        val audio = s.tags.audio + s.tags.languages.map { it.uppercase() }
+        val audio = audioLabels(s) + s.tags.audio
         if (audio.isNotEmpty()) Text("🔊 " + audio.joinToString("  •  "), color = TextMuted, maxLines = 1)
-        val subs = s.subtitles.mapNotNull { it.lang?.uppercase() }.distinct()
+        val subs = subtitleLabels(s)
         if (subs.isNotEmpty()) Text("💬 " + subs.joinToString("  •  "), color = TextMuted, maxLines = 1)
     }
 }
+
+/** CZ, SK and EN first, the rest as found. */
+private fun List<String>.sortedByLanguage() = sortedBy { listOf("CZ", "SK", "EN").indexOf(it).let { i -> if (i < 0) 3 else i } }
+
+private fun audioLabels(s: SourceStream) = s.tags.languages.map { if (it == "multi") "MULTI" else languageLabel(it) }.distinct().sortedByLanguage()
+
+private fun subtitleLabels(s: SourceStream) =
+    (s.tags.subLanguages.map(::languageLabel) + s.subtitles.mapNotNull { it.lang?.let(::languageLabel) }).distinct().sortedByLanguage()
 
 /** "4K  DV • HDR", or the first line of the name when the stream says nothing about its quality. */
 private fun headline(t: StreamTags): String {

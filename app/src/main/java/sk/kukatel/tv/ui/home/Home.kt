@@ -3,6 +3,12 @@
 package sk.kukatel.tv.ui.home
 
 import sk.kukatel.tv.ui.UpdateDialog
+import sk.kukatel.tv.data.TitleActions
+import sk.kukatel.tv.ui.Shelf
+import sk.kukatel.tv.ui.TitleAction
+import sk.kukatel.tv.ui.TitleMenu
+import sk.kukatel.tv.ui.run
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import android.content.Context
@@ -87,6 +93,7 @@ class HomeViewModel @Inject constructor(
     watchlist: WatchlistRepository,
     private val settings: SettingsStore,
     private val info: ItemInfo,
+    private val actions: TitleActions,
     updates: UpdateChecker,
     @ApplicationContext context: Context,
 ) : ViewModel() {
@@ -152,6 +159,10 @@ class HomeViewModel @Inject constructor(
 
     fun load() { retry.value++ }
 
+    fun act(action: TitleAction, shelf: Shelf, item: TmdbItem) {
+        viewModelScope.launch { actions.run(action, shelf, item) }
+    }
+
     fun open(item: TmdbItem, go: (TmdbItem) -> Unit) {
         viewModelScope.launch { modules.resolve(item)?.let(go) }
     }
@@ -196,7 +207,17 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), onOpen: (TmdbItem) -> Unit, 
                 if (u.apkUrl != null && !vm.asked) UpdateDialog(u.version, u.apkUrl, onDismiss = { vm.asked = true })
             }
             val rows = s.rows.map { (it.title ?: stringResource(checkNotNull(it.titleRes))) to it.items }
-            Shelves(rows, showRating, vm::info, onOpen = { vm.open(it, onOpen) }, infoHeight = if (update == null) 196.dp else 150.dp)
+            var menu by remember { mutableStateOf<Pair<Shelf, TmdbItem>?>(null) }
+            Shelves(
+                rows, showRating, vm::info, onOpen = { vm.open(it, onOpen) }, infoHeight = if (update == null) 196.dp else 150.dp,
+                onLongClick = { r, item ->
+                    when (s.rows[r].titleRes) {
+                        R.string.home_row_continue -> menu = Shelf.Continue to item
+                        R.string.home_row_watchlist -> menu = Shelf.Saved to item
+                    }
+                },
+            )
+            menu?.let { (shelf, item) -> TitleMenu(item, shelf, onPick = { vm.act(it, shelf, item) }, onDismiss = { menu = null }) }
         }
     }
 }

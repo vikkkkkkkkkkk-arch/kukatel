@@ -8,6 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import sk.kukatel.tv.data.TitleActions
+import sk.kukatel.tv.ui.Shelf
+import sk.kukatel.tv.ui.TitleAction
+import sk.kukatel.tv.ui.TitleMenu
+import sk.kukatel.tv.ui.run
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,7 +51,12 @@ class LibraryViewModel @Inject constructor(
     watchlist: WatchlistRepository,
     settings: SettingsStore,
     private val itemInfo: ItemInfo,
+    private val actions: TitleActions,
 ) : ViewModel() {
+    fun act(action: TitleAction, shelf: Shelf, item: TmdbItem) {
+        viewModelScope.launch { actions.run(action, shelf, item) }
+    }
+
     val showRating = settings.settings.map { it.showTmdbRating }
 
     /** One entry per title; the newest episode wins, the list is already newest first. */
@@ -73,6 +87,12 @@ fun LibraryScreen(vm: LibraryViewModel = hiltViewModel(), onOpen: (TmdbItem) -> 
             KButton(stringResource(R.string.home_calendar), onClick = onCalendar, modifier = if (rows.isEmpty()) Modifier.autoFocus() else Modifier)
         }
         if (rows.isEmpty()) Text(stringResource(R.string.library_empty), color = TextMuted)
-        Shelves(rows, showRating, vm::info, onOpen, infoHeight = 150.dp)
+        var menu by remember { mutableStateOf<Pair<Shelf, TmdbItem>?>(null) }
+        Shelves(
+            rows, showRating, vm::info, onOpen, infoHeight = 150.dp,
+            // Only the first row can be "Continue watching", and only when there is something to continue.
+            onLongClick = { r, item -> menu = (if (r == 0 && going.isNotEmpty()) Shelf.Continue else Shelf.Saved) to item },
+        )
+        menu?.let { (shelf, item) -> TitleMenu(item, shelf, onPick = { vm.act(it, shelf, item) }, onDismiss = { menu = null }) }
     }
 }

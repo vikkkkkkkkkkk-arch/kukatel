@@ -1,6 +1,6 @@
 package sk.kukatel.tv.data
 
-/** Everything we can read from a stream's free-text name/description. No lookbehind (older Android regex engines). */
+/** Everything we can read from a stream's free-text name/description. */
 data class StreamTags(
     val quality: Int? = null,
     val hdr: List<String> = emptyList(),
@@ -8,6 +8,8 @@ data class StreamTags(
     val audio: List<String> = emptyList(),
     val languages: List<String> = emptyList(),
     val sizeBytes: Long? = null,
+    /** Subtitle languages named in the stream text, e.g. "CZ titulky". */
+    val subLanguages: List<String> = emptyList(),
 )
 
 data class SourceStream(
@@ -24,6 +26,21 @@ data class PlaybackPrefs(
     val audioLang: String = "en",
     val subtitleLang: String = "",
 )
+
+/** "cze"/"cs" -> "CZ": the short forms people read on TV. */
+fun languageLabel(code: String): String = when (val c = code.lowercase().substringBefore('-')) {
+    "cs", "cze", "ces", "cz" -> "CZ"
+    "sk", "slo", "slk" -> "SK"
+    "en", "eng" -> "EN"
+    "de", "ger", "deu" -> "DE"
+    "fr", "fre", "fra" -> "FR"
+    "es", "spa" -> "ES"
+    "it", "ita" -> "IT"
+    "pl", "pol" -> "PL"
+    "ru", "rus" -> "RU"
+    "hu", "hun" -> "HU"
+    else -> c.uppercase()
+}
 
 object StreamParser {
     private val ic = RegexOption.IGNORE_CASE
@@ -53,19 +70,37 @@ object StreamParser {
 
     private val size = r("""(\d+(?:[.,]\d+)?)\s?(gb|gib|mb|mib)\b""")
 
-    private val languages = listOf(
-        "en" to r("""\b(eng|english)\b|🇬🇧|🇺🇸"""),
-        "cs" to r("""\b(cze|czech|cz|čeština)\b|🇨🇿"""),
-        "sk" to r("""\b(slo|slovak|slovenčina)\b|🇸🇰"""),
-        "de" to r("""\b(ger|german|deutsch)\b|🇩🇪"""),
-        "fr" to r("""\b(fre|french|vff|truefrench)\b|🇫🇷"""),
-        "es" to r("""\b(spa|spanish|latino)\b|🇪🇸"""),
-        "it" to r("""\b(ita|italian)\b|🇮🇹"""),
-        "pl" to r("""\b(pol|polish)\b|🇵🇱"""),
-        "ru" to r("""\b(rus|russian)\b|🇷🇺"""),
-        "hu" to r("""\b(hun|hungarian)\b|🇭🇺"""),
-        "multi" to r("""\b(multi|dual)\b"""),
+    /** Not \b: that one does not treat "č" as a letter. */
+    private fun word(alternatives: String) = """(?<![\p{L}0-9])(?:$alternatives)(?![\p{L}0-9])"""
+
+    private val languageWords = listOf(
+        "en" to "eng|english|(?-i:EN)",
+        "cs" to "cze|ces|czech|cz|czdab|česk[ýáé]|cesky|čeština|cestina|🇨🇿",
+        "sk" to "slo|slk|slovak|sk|skdab|slovensk[ýáé]|slovensky|slovenčina|slovencina|🇸🇰",
+        "de" to "ger|german|deutsch|🇩🇪",
+        "fr" to "fre|french|vff|truefrench|🇫🇷",
+        "es" to "spa|spanish|latino|🇪🇸",
+        "it" to "ita|italian|🇮🇹",
+        "pl" to "pol|polish|🇵🇱",
+        "ru" to "rus|russian|🇷🇺",
+        "hu" to "hun|hungarian|🇭🇺",
+        "multi" to "multi|dual",
     )
+    // Flags are matched without the word boundary: they are often written back to back.
+    private val languages = languageWords.map { (code, words) ->
+        val flags = words.split('|').filter { it.first().isSurrogate() }
+        val rest = (words.split('|') - flags.toSet()).joinToString("|")
+        code to r((listOf(word(rest)) + flags + if (code == "en") listOf("🇬🇧", "🇺🇸") else emptyList()).joinToString("|"))
+    }
+
+    private val anyLanguage = languageWords.dropLast(1).joinToString("|") { it.second }
+    private fun languageList(separators: String) = "(?:${word(anyLanguage)})(?:\\s*[$separators]\\s*(?:${word(anyLanguage)}))*"
+    private const val SUB_WORD = "titulky|subtitles|subs|sub|tit"
+    // "CZ titulky" is tried before "titulky: CZ", so in "SK titulky CZ dabing" the CZ stays an audio language.
+    private val subsAfter = r("${languageList("/+&")}[ ._-]?${word(SUB_WORD)}")
+    private val subsBefore = r("${word(SUB_WORD)}[ :._-]{0,3}${languageList(",/+&")}")
+
+    private fun languagesIn(text: String) = languages.filter { (_, re) -> re.containsMatchIn(text) }.map { it.first }
 
     fun parse(text: String, videoSize: Long? = null): StreamTags {
         val quality = when {
@@ -101,13 +136,16 @@ object StreamParser {
             if (ch51.containsMatchIn(text)) add("5.1")
             if (ch20.containsMatchIn(text)) add("2.0")
         }
-        val langs = languages.filter { (_, re) -> re.containsMatchIn(text) }.map { it.first }
+        // Subtitle mentions are cut out first, so their language is not taken for an audio track.
+        val subtitleParts = mutableListOf<String>()
+        val rest = listOf(subsAfter, subsBefore).fold(text) { t, re -> re.replace(t) { subtitleParts += it.value; " " } }
+        val langs = languagesIn(rest)
         val bytes = videoSize ?: size.find(text)?.let {
             val n = it.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return@let null
             val unit = if (it.groupValues[2].lowercase().startsWith("g")) 1L shl 30 else 1L shl 20
             (n * unit).toLong()
         }
-        return StreamTags(quality, hdrTags, codec, audio, langs, bytes)
+        return StreamTags(quality, hdrTags, codec, audio, langs, bytes, languagesIn(subtitleParts.joinToString(" ")))
     }
 
     private fun audioScore(t: StreamTags) = when {

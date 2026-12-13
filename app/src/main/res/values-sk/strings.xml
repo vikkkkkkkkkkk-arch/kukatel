@@ -76,7 +76,6 @@
     <string name="phone_scan">Nastav z telefónu</string>
     <string name="phone_no_network">Pripoj TV k Wi-Fi alebo sieti, aby si mohol použiť telefón.</string>
     <string name="phone_title">Nastavenie z telefónu</string>
-    <string name="phone_body">Naskenuj kód telefónom v tej istej sieti. Môžeš tam zmeniť nastavenia, vložiť TMDB token alebo URL modulu a exportovať či importovať všetky nastavenia ako JSON súbor. Stránka funguje, len kým je táto obrazovka otvorená.</string>
     <string name="web_save">Uložiť</string>
     <string name="web_token_saved">Token uložený.</string>
     <string name="web_backup">Záloha</string>
@@ -90,7 +89,6 @@
     <string name="settings_section_playback">Prehrávanie</string>
     <string name="settings_section_ratings">Hodnotenia</string>
     <string name="settings_section_rows">Riadky domovskej obrazovky</string>
-    <string name="settings_section_tmdb">TMDB token</string>
     <string name="settings_section_data">Údaje</string>
     <string name="settings_section_about">O aplikácii</string>
     <string name="settings_on">Zap.</string>
@@ -112,7 +110,6 @@
     <string name="settings_clear_cache">Vymazať cache obrázkov</string>
     <string name="settings_clear_history">Vymazať históriu (pozreté, pozície)</string>
     <string name="settings_clear_history_confirm">Stlač znova pre potvrdenie – nedá sa vrátiť</string>
-    <string name="settings_token_save">Overiť a uložiť</string>
     <string name="settings_section_updates">Aktualizácie</string>
     <string name="settings_updates">Kontrola aktualizácií: %1$s</string>
     <string name="settings_check_now">Skontrolovať teraz</string>
@@ -173,4 +170,13 @@
     <string name="update_later">Neskôr</string>
     <string name="update_downloading">Sťahujem… %1$d %%</string>
     <string name="update_download_failed">Stiahnutie sa nepodarilo. Skús to znova.</string>
+    <string name="menu_reset">Vyresetovať (ako nepozreté)</string>
+    <string name="menu_remove">Odstrániť zo zoznamu</string>
+    <string name="sources_addon_subs">Titulky z modulov: %1$s</string>
+    <string name="settings_section_users">Používatelia</string>
+    <string name="users_hint">Každý používateľ má vlastné pozreté tituly, rozpozerané a zoznam na pozretie.</string>
+    <string name="user_default">Hlavný používateľ</string>
+    <string name="user_name_hint">Meno nového používateľa</string>
+    <string name="user_add">Pridať používateľa</string>
+    <string name="phone_body">Naskenuj kód telefónom v tej istej sieti. Môžeš tam zmeniť nastavenia, vložiť URL modulu a exportovať či importovať všetky nastavenia ako JSON súbor. Stránka funguje, len kým je táto obrazovka otvorená.</string>
 </resources>

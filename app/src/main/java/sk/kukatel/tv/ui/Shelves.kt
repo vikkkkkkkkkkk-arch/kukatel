@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,10 +41,16 @@ fun Shelves(
     infoHeight: Dp = 196.dp,
     focusFirst: Boolean = true,
     onFocused: (TmdbItem) -> Unit = {},
+    onLongClick: ((row: Int, TmdbItem) -> Unit)? = null,
 ) {
     var picked by remember(rows) { mutableStateOf<TmdbItem?>(null) }
     val shown = picked ?: rows.firstOrNull()?.second?.firstOrNull() ?: return
     InfoPanel(shown, showRating, load, modifier.fillMaxWidth().height(infoHeight))
+    // Kept across Back, so returning from a title lands on the poster that was opened.
+    var lastRow by rememberSaveable { mutableIntStateOf(0) }
+    var lastItem by rememberSaveable { mutableIntStateOf(0) }
+    val row = lastRow.coerceAtMost(rows.lastIndex)
+    val column = lastItem.coerceAtMost(rows[row].second.lastIndex)
     val first = if (focusFirst) rememberAutoFocus() else Modifier
     LazyColumn(Modifier.fillMaxSize()) {
         itemsIndexed(rows) { r, (title, items) ->
@@ -52,8 +60,9 @@ fun Shelves(
                     PosterCard(
                         item,
                         onClick = { onOpen(item) },
-                        onFocus = { picked = item; onFocused(item) },
-                        modifier = if (r == 0 && i == 0) first else Modifier,
+                        onFocus = { picked = item; lastRow = r; lastItem = i; onFocused(item) },
+                        onLongClick = onLongClick?.let { menu -> { menu(r, item) } },
+                        modifier = if (r == row && i == column) first else Modifier,
                     )
                 }
             }

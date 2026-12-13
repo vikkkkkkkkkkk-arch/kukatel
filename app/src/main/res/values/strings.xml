@@ -83,7 +83,6 @@
     <string name="phone_scan">Set up from your phone</string>
     <string name="phone_no_network">Connect the TV to your Wi-Fi or LAN to use your phone.</string>
     <string name="phone_title">Set up from your phone</string>
-    <string name="phone_body">Scan the code with a phone on the same network. There you can change the settings, paste the TMDB token or a module URL, and export or import all settings as a JSON file. The page works only while this screen is open.</string>
     <string name="web_save">Save</string>
     <string name="web_token_saved">Token saved.</string>
     <string name="web_backup">Backup</string>
@@ -97,7 +96,6 @@
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_ratings">Ratings</string>
     <string name="settings_section_rows">Home rows</string>
-    <string name="settings_section_tmdb">TMDB token</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_section_about">About</string>
     <string name="settings_on">On</string>
@@ -121,7 +119,6 @@
     <string name="settings_clear_cache">Clear image cache</string>
     <string name="settings_clear_history">Clear history (watched, positions)</string>
     <string name="settings_clear_history_confirm">Press again to confirm – this cannot be undone</string>
-    <string name="settings_token_save">Verify and save</string>
     <string name="settings_section_updates">Updates</string>
     <string name="settings_updates">Check for updates: %1$s</string>
     <string name="settings_check_now">Check now</string>
@@ -182,4 +179,13 @@
     <string name="update_later">Later</string>
     <string name="update_downloading">Downloading… %1$d %%</string>
     <string name="update_download_failed">The download failed. Try again.</string>
+    <string name="menu_reset">Reset (mark as unwatched)</string>
+    <string name="menu_remove">Remove from list</string>
+    <string name="sources_addon_subs">Subtitles from modules: %1$s</string>
+    <string name="settings_section_users">Users</string>
+    <string name="users_hint">Each user has their own watched marks, continue watching and watchlist.</string>
+    <string name="user_default">Main user</string>
+    <string name="user_name_hint">Name of a new user</string>
+    <string name="user_add">Add user</string>
+    <string name="phone_body">Scan the code with a phone on the same network. There you can change settings, add module URLs and export or import all settings as a JSON file. The page works only while this screen is open.</string>
 </resources>

@@ -18,11 +18,15 @@ import sk.kukatel.tv.ui.home.HomeScreen
 import sk.kukatel.tv.ui.modules.ModulesScreen
 import sk.kukatel.tv.ui.phone.PhoneSetupScreen
 import sk.kukatel.tv.ui.player.PlayerScreen
-import sk.kukatel.tv.ui.settings.SettingsScreen
+import sk.kukatel.tv.ui.settings.SettingsMenu
+import sk.kukatel.tv.ui.settings.SettingsPage
+import sk.kukatel.tv.ui.settings.SettingsPageScreen
 import sk.kukatel.tv.ui.search.SearchScreen
 import sk.kukatel.tv.ui.sources.SourcesScreen
 import sk.kukatel.tv.ui.splash.SplashScreen
 import sk.kukatel.tv.ui.wizard.WizardScreen
+
+private fun settingsRoute(page: SettingsPage) = "${Routes.SETTINGS}/${page.name}"
 
 object Routes {
     const val SPLASH = "splash"
@@ -63,7 +67,7 @@ fun KukatelNav() {
         }
         composable(Routes.HOME) {
             WithRail(Tab.Home, ::select) {
-                HomeScreen(onOpen = { nav.navigate(detailRoute(it)) }, onUpdate = { select(Tab.Settings) })
+                HomeScreen(onOpen = { nav.navigate(detailRoute(it)) }, onUpdate = { nav.navigate(settingsRoute(SettingsPage.Updates)) })
             }
         }
         composable(Routes.SEARCH) {
@@ -82,10 +86,15 @@ fun KukatelNav() {
         }
         composable(Routes.SETTINGS) {
             WithRail(Tab.Settings, ::select) {
-                SettingsScreen(onPhone = { nav.navigate(Routes.PHONE) }, onModules = { nav.navigate(Routes.MODULES) })
+                SettingsMenu(
+                    onPhone = { nav.navigate(Routes.PHONE) },
+                    onModules = { nav.navigate(Routes.MODULES) },
+                    onPage = { nav.navigate(settingsRoute(it)) },
+                )
             }
         }
         composable(Routes.PHONE) { PhoneSetupScreen() }
+        SettingsPage.entries.forEach { page -> composable(settingsRoute(page)) { SettingsPageScreen(page) } }
         composable(Routes.CALENDAR) { CalendarScreen(onOpen = { nav.navigate(detailRoute(it)) }) }
         composable(Routes.MODULES) { ModulesScreen() }
         composable(
