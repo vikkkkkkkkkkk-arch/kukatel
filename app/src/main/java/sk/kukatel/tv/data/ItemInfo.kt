@@ -28,20 +28,13 @@ class ItemInfo @Inject constructor(private val api: TmdbApi, private val modules
             val overview = d.overview?.takeIf { it.isNotBlank() }
                 ?: detail(real, "en-US").overview?.takeIf { it.isNotBlank() }
                 ?: item.overview
-            Info(years(d), d.genres.take(3).joinToString(", ") { it.name }, overview, d.voteAverage, d.runtime?.takeIf { it > 0 })
+            Info(d.years, d.genres.take(3).joinToString(", ") { it.name }, overview, d.voteAverage, d.runtime?.takeIf { it > 0 })
                 .also { cache[key] = it }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             null
         }
-    }
-
-    /** "2025 - ?" for a series with another episode scheduled, "2008 - 2013" for a finished one. */
-    private fun years(d: TmdbDetail): String? {
-        val start = d.year ?: return null
-        val end = if (d.nextEpisodeToAir != null) "?" else d.lastEpisodeToAir?.airDate?.take(4)
-        return if (end == null || end == start) start else "$start - $end"
     }
 
     private suspend fun detail(item: TmdbItem, lang: String) =

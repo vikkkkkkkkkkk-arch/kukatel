@@ -2,6 +2,7 @@
 
 package sk.kukatel.tv.ui.detail
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -175,7 +176,9 @@ private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String
     val watchlistLabel = stringResource(if (watching) R.string.watchlist_remove else R.string.watchlist_add)
 
     AsyncImage(d.backdropUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = 0.6f), 0.5f to Bg.copy(alpha = 0.92f), 1f to Bg)))
+    // The picture shows on the right; the text side and the bottom stay plain.
+    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.4f to Bg.copy(alpha = 0.9f), 1f to Bg.copy(alpha = 0.3f))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 0.9f to Bg)))
 
     val first = rememberAutoFocus()
     LazyColumn(Modifier.fillMaxSize().safeArea(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -226,21 +229,23 @@ private fun DetailContent(vm: DetailViewModel, d: TmdbDetail, onSources: (String
 
 @Composable
 private fun Header(d: TmdbDetail, isMovie: Boolean, csfd: Int?, showTmdb: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(end = 200.dp)) {
-        Text(d.displayTitle, style = MaterialTheme.typography.displaySmall)
+    // Same shape as the info panel on the browsing screens: big title, one line of facts, description.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(0.72f)) {
+        Text(d.displayTitle, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val meta = buildList {
-            d.year?.let { add(it) }
+            d.years?.let { add(it) }
+            if (d.genres.isNotEmpty()) add(d.genres.take(3).joinToString(", ") { it.name })
+            add(stringResource(if (isMovie) R.string.info_movie else R.string.info_series))
             if (isMovie) d.runtime?.takeIf { it > 0 }?.let { add(stringResource(R.string.detail_runtime, it)) }
             if (showTmdb && d.voteAverage > 0) add(stringResource(R.string.home_rating, d.voteAverage))
             csfd?.let { add(stringResource(R.string.detail_csfd, it)) }
         }
-        Text(meta.joinToString("  ·  "), color = Color(0xFFFFC107))
-        if (d.genres.isNotEmpty()) Text(d.genres.joinToString(", ") { it.name }, color = TextMuted)
+        Text(meta.joinToString("  •  "), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
             d.overview?.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_no_overview),
-            maxLines = 5, overflow = TextOverflow.Ellipsis,
+            maxLines = 6, overflow = TextOverflow.Ellipsis,
         )
-        val cast = d.credits.cast.take(8).joinToString(", ") { it.name }
+        val cast = d.credits.cast.take(6).joinToString(", ") { it.name }
         if (cast.isNotEmpty()) Text(stringResource(R.string.detail_cast, cast), color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

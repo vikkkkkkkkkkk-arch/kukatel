@@ -98,6 +98,12 @@ data class TmdbDetail(
 ) {
     val displayTitle: String get() = title ?: name.orEmpty()
     val year: String? get() = (releaseDate ?: firstAirDate)?.take(4)?.takeIf { it.length == 4 }
+    /** "2025 - ?" for a series with another episode scheduled, "2008 - 2013" for a finished one. */
+    val years: String? get() {
+        val start = year ?: return null
+        val end = if (nextEpisodeToAir != null) "?" else lastEpisodeToAir?.airDate?.take(4)
+        return if (end == null || end == start) start else "$start - $end"
+    }
     val backdropUrl: String? get() = backdropPath?.let { "${IMG}w1280$it" }
     val posterUrl: String? get() = posterPath?.let { "${IMG}w342$it" }
 }
